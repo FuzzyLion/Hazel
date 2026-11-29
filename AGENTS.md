@@ -48,10 +48,10 @@ focused understanding questions tied to the code instead of a fixed quiz.
 
 ## Read Context When Relevant
 
-Read [agent_context.md](agent_context.md) when first working on architecture,
-RTL, or verification, or when project orientation is needed. For a local prose
-edit, read the affected content. Do not repeatedly load unchanged documents
-within the same task.
+Read [docs/agent_context.md](docs/agent_context.md) when first working on
+architecture, RTL, or verification, or when project orientation is needed.
+For a local prose edit, read the affected content. Do not repeatedly load
+unchanged documents within the same task.
 
 Use the context file's links to select the relevant architecture, CSR/trap,
 verification, or phase document. Do not require the entire documentation set

@@ -149,6 +149,7 @@ plan for each step, and ideas I'm not working on yet go in the
 | `software/` | Linker script, a minimal trap runtime, the ISA-lite environment and build scripts |
 | `docs/` | Diagrams, design notes, verification, plans, backlog and tool notes |
 | `tools/` | Upstream checkouts such as riscv-tests, not part of this repository |
+| `AGENTS.md` | Rules for the AI I use as a tutor. It explains and reviews, and I write the RTL and the tests. |
 
 My design notes are on the [core architecture](docs/core-architecture.md),
 [CSRs, traps and the timer](docs/csr-trap-design.md),
@@ -158,8 +159,10 @@ My design notes are on the [core architecture](docs/core-architecture.md),
 [tool chain](docs/tool-chain-notes/).
 
 I use AI as a tutor and reviewer here. I lead the design, implementation and
-testing, and AI explains, discusses designs with me and reviews my work. The
-rules are in [AGENTS.md](AGENTS.md).
+testing, and AI explains, discusses designs with me and reviews my work. For
+the docs, I write the outline and the main points of each part. AI fixes my
+grammar and typos and fills in what I missed, and I review every doc before it
+goes in. The rules are in [AGENTS.md](AGENTS.md).
 
 ## License
 
