@@ -1,0 +1,3 @@
+# The .f files are simulator filelists, not Fortran.
+# Keep them out of GitHub's language statistics.
+*.f linguist-detectable=false
