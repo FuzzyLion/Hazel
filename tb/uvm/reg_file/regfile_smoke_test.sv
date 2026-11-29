@@ -4,11 +4,13 @@ package regfile_test_pkg;
     import uvm_pkg::*;
     import regfile_sequence_pkg::regfile_smoke_sequence;
     import regfile_agent_pkg::regfile_agent;
+    import regfile_scoreboard_pkg::regfile_scoreboard;
 
     class regfile_smoke_test extends uvm_test;
         `uvm_component_utils(regfile_smoke_test)
 
         regfile_agent agent;
+        regfile_scoreboard sb;
 
         function new(string name = "regfile_smoke_test", uvm_component parent = null);
             super.new(name, parent);
@@ -16,7 +18,16 @@ package regfile_test_pkg;
 
         virtual function void build_phase(uvm_phase phase);
             super.build_phase(phase);
+            // 'this' means the new declaration component belongs to which parent compments
             agent = regfile_agent::type_id::create("agent", this);
+            sb = regfile_scoreboard::type_id::create("sb", this);
+        endfunction
+
+        virtual function void connect_phase(uvm_phase phase);
+            super.connect_phase(phase);
+
+            // Monitor -> sb.analysis_imp -> Automaticly calls sb.write(item)
+            agent.mon.ap.connect(sb.analysis_imp);
         endfunction
 
         virtual task run_phase(uvm_phase phase);
