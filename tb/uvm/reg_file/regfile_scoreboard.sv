@@ -68,10 +68,6 @@ package regfile_scoreboard_pkg;
             $display("Compared observations=%0d, port checks=%0d",
                     round, 2 * round);
 
-            if (round == 0) begin
-                `uvm_fatal("NO_CHECKS", "Scoreboard performed no comparisons")
-            end
-
             if (round == 0 || mismatch_count > 0) begin
                 $fatal(1, "Scoreboard failed: observations=%0d mismatches=%0d",
                     round, mismatch_count);
