@@ -9,6 +9,5 @@ tb/uvm/reg_file/regfile_monitor.sv
 tb/uvm/reg_file/regfile_driver.sv
 tb/uvm/reg_file/regfile_agent.sv
 tb/uvm/reg_file/regfile_scoreboard.sv
-tb/uvm/reg_file/regfile_item_tb.sv
 tb/uvm/reg_file/regfile_smoke_test.sv
 tb/uvm/reg_file/regfile_top.sv

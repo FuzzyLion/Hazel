@@ -13,7 +13,9 @@ package regfile_scoreboard_pkg;
         // Accecpt data type like regfile_item
         // After received data, regfile_scoreboard provided write()
         uvm_analysis_imp #(regfile_item, regfile_scoreboard) analysis_imp;
+
         int round = 0;
+        int mismatch_count = 0;
 
         function new(string name = "regfile_scoreboard", uvm_component parent);
             super.new(name, parent);
@@ -41,15 +43,19 @@ package regfile_scoreboard_pkg;
                 `uvm_error("RS1_MISMATCH",
                 $sformatf("rs1=x%0d expected=%0d actual=%0d",
                             item.rs1, expected_rs1, item.rs1_val))
+
+                mismatch_count = mismatch_count + 1;
             end
+
             if (item.rs2_val !== expected_rs2) begin
                 `uvm_error("RS2_MISMATCH",
                 $sformatf("rs2=x%0d expected=%0d actual=%0d",
                             item.rs2, expected_rs2, item.rs2_val))
+
+                mismatch_count = mismatch_count + 1;
             end
 
             round = round + 1;
-            $display("Comparation round %d", round);
         endfunction
 
         virtual function void check_phase(uvm_phase phase);
@@ -64,6 +70,11 @@ package regfile_scoreboard_pkg;
 
             if (round == 0) begin
                 `uvm_fatal("NO_CHECKS", "Scoreboard performed no comparisons")
+            end
+
+            if (round == 0 || mismatch_count > 0) begin
+                $fatal(1, "Scoreboard failed: observations=%0d mismatches=%0d",
+                    round, mismatch_count);
             end
         endfunction
         
