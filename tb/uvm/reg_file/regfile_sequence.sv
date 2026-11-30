@@ -12,25 +12,93 @@ package regfile_sequence_pkg;
         endfunction //new()
 
         virtual task automatic body();
-            req = regfile_item::type_id::create("write_x7");
+            req = regfile_item::type_id::create("req");
+            start_item(req);
+            req.reset = 1'b1;
+            req.we = 1'b1;
+            req.rd = 5'd7;
+            req.wdata = 32'd100;
+            req.rs1 = 5'd7;
+            req.rs2 = 5'd0;
+            finish_item(req);
+
+            // Synchronous Write Check
+            req = regfile_item::type_id::create("req");
             start_item(req);
             req.reset = 1'b0;
             req.we = 1'b1;
             req.rd = 5'd7;
-            req.wdata = 32'd20;
-            req.rs1 = 5'd0;
+            req.wdata = 32'd100;
+            req.rs1 = 5'd7;
             req.rs2 = 5'd0;
             finish_item(req);
 
-            req = regfile_item::type_id::create("read_x7");
+            // Bypass Check Port rs1 - we = 1
+            req = regfile_item::type_id::create("req");
+            start_item(req);
+            req.reset = 1'b0;
+            req.we = 1'b1;
+            req.rd = 5'd7;
+            req.wdata = 32'd200;
+            req.rs1 = 5'd7;
+            req.rs2 = 5'd0;
+            finish_item(req);
+
+            // Bypass Check Port rs1 - we = 0
+            req = regfile_item::type_id::create("req");
             start_item(req);
             req.reset = 1'b0;
             req.we = 1'b0;
-            req.rd = 5'd0;
+            req.rd = 5'd7;
             req.wdata = 32'd0;
             req.rs1 = 5'd7;
             req.rs2 = 5'd0;
             finish_item(req);
+            
+            // Bypass Check Port rs2 - we = 1
+            req = regfile_item::type_id::create("req");
+            start_item(req);
+            req.reset = 1'b0;
+            req.we = 1'b1;
+            req.rd = 5'd7;
+            req.wdata = 32'd300;
+            req.rs1 = 5'd0;
+            req.rs2 = 5'd7;
+            finish_item(req);
+
+            // Bypass Check Port rs2 - we = 0
+            req = regfile_item::type_id::create("req");
+            start_item(req);
+            req.reset = 1'b0;
+            req.we = 1'b0;
+            req.rd = 5'd7;
+            req.wdata = 32'd0;
+            req.rs1 = 5'd0;
+            req.rs2 = 5'd7;
+            finish_item(req);
+
+            // Bypass Check Double Ports - we = 1
+            req = regfile_item::type_id::create("req");
+            start_item(req);
+            req.reset = 1'b0;
+            req.we = 1'b1;
+            req.rd = 5'd7;
+            req.wdata = 32'd400;
+            req.rs1 = 5'd7;
+            req.rs2 = 5'd7;
+            finish_item(req);
+
+            // Bypass Check Double Ports - we = 0
+            req = regfile_item::type_id::create("req");
+            start_item(req);
+            req.reset = 1'b0;
+            req.we = 1'b0;
+            req.rd = 5'd7;
+            req.wdata = 32'd0;
+            req.rs1 = 5'd7;
+            req.rs2 = 5'd7;
+            finish_item(req);
+
         endtask //automatic
 
     endclass

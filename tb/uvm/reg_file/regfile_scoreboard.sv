@@ -33,8 +33,6 @@ package regfile_scoreboard_pkg;
             logic [WORD_WIDTH - 1:0] expected_rs1;
             logic [WORD_WIDTH - 1:0] expected_rs2;
 
-            rf.on_rising_edge(item.reset, item.we, item.rd, item.wdata);
-
             expected_rs1 = rf.read(item.rs1, item.rd, item.wdata, item.we);
             expected_rs2 = rf.read(item.rs2, item.rd, item.wdata, item.we);
 
@@ -55,6 +53,7 @@ package regfile_scoreboard_pkg;
                 mismatch_count = mismatch_count + 1;
             end
 
+            rf.on_rising_edge(item.reset, item.we, item.rd, item.wdata);
             round = round + 1;
         endfunction
 
