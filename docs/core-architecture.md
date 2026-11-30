@@ -142,6 +142,14 @@ instruction really reads that register, which decode reports through
 `uses_rs1_D` and `uses_rs2_D`. Without them, the immediate bits in `lui` or
 `jal` could match the load's destination and stall for nothing.
 
+A reader three instructions behind the writer sits in ID while the writer is
+in WB. By the time the reader reaches EX, the writer has left the pipeline, so
+forwarding into EX can't help. The book handles this by writing the register
+file on the falling edge. Mine writes on the rising edge like everything else,
+so I gave its read ports a bypass. When WB writes the register that ID reads,
+ID gets the WB value directly, and x0 still reads 0. A
+[smoke test](verification.md#two-levels-of-tests) is what found this case.
+
 I resolve branches and jumps in EX. A taken one throws away the two younger
 instructions behind it (`flush_D` and `flush_E`), which costs two cycles.
 `mret` uses the same path with `mepc` as the target.
