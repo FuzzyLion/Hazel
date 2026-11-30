@@ -1,8 +1,8 @@
 # Simulation Scripts
 
 These scripts build and run my tests in Verilator: the module testbenches, the
-Cocotb register-file test, the smoke programs and the ISA-lite tests. What each
-test checks is in [verification](../docs/verification.md).
+Cocotb and UVM register-file tests, the smoke programs and the ISA-lite tests.
+What each test checks is in [verification](../docs/verification.md).
 
 ## Common Commands
 
@@ -34,9 +34,10 @@ rm -rf sim/build
 | `run_pc_target_gen.sh`, `run_hazard_unit.sh` | Redirect and hazard-control module tests |
 | `run_reg_file.sh`, `run_data_mem.sh` | Storage module tests |
 | `run_reg_file_cocotb.sh` | The Cocotb register-file test, once per stimulus seed |
+| `run_reg_file_uvm.sh` | The separate UVM register-file smoke test |
 | `run_basic_smoke.sh`, `run_smoke_*.sh` | Smoke programs on the whole core |
 | `run_isa_lite.sh` | The selected upstream `rv32ui` tests |
-| `run_regression.sh` | Everything above except ISA-lite |
+| `run_regression.sh` | Module tests, smoke programs and Cocotb; excludes UVM and ISA-lite |
 
 Integrated processor tests compile the RTL through
 [`rtl/filelist.f`](../rtl/filelist.f), whose paths start at the repository
@@ -78,6 +79,40 @@ seed `2026` run. Its `random_seed` property is Cocotb's seed, not `RF_SEED`.
 Cocotb only rebuilds the Verilator model when a listed source is newer than
 the build. If you point `VERILOG_SOURCES` at another file, such as a mutated
 RTL copy, run `make -C tb/cocotb/reg_file clean` after switching back.
+
+## UVM Regfile
+
+I run this test with Verilator 5.054 and
+[Accellera UVM 2020.3.1](../tools/README.md#uvm). Z3 4.13.3 is available for
+constraint randomization, though the current smoke sequence uses fixed items.
+On the Linux setup, `~/.local/bin/verilator` selects 5.054; 5.046 remains
+installed under `~/.local/opt/verilator-5.046/` for rollback. After switching
+versions, I archived the old `obj_dir` folders under
+`sim/build/before-verilator-5.054/` so their makefiles would not reuse the old
+Verilator runtime paths.
+
+From the repository root:
+
+```bash
+verilator --version
+z3 --version
+bash sim/run_reg_file_uvm.sh
+TRACE=1 bash sim/run_reg_file_uvm.sh
+```
+
+The runner builds `regfile_top` from
+[`tb/uvm/reg_file/filelist.f`](../tb/uvm/reg_file/filelist.f), the same list
+used by the [editor setup](../.slang/README.md#uvm). Its shared
+[`uvm_lib.f`](../tb/uvm/uvm_lib.f) loads the library with `UVM_NO_DPI`.
+The executable goes to `sim/build/reg_file_uvm/obj_dir/regfile_top`, and tracing
+writes `sim/build/reg_file_uvm/regfile_top.vcd`. The runner prints results to
+the terminal and currently runs once; its three-seed loop is commented out.
+Coverage and recorded results are in
+[verification](../docs/verification.md#uvm-regfile-checks).
+
+The current `-j 2` setting controls build jobs. The runner does not set
+`--threads`, and `run_regression.sh` still runs its entries serially. The
+parallel-regression example discussed on 2026-11-30 has not been applied.
 
 ## Waveforms
 

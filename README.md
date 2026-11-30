@@ -89,6 +89,12 @@ bash sim/run_isa_lite.sh ori        # one rv32ui test
 TRACE=1 bash sim/run_data_mem.sh    # one module test, with a VCD for GTKWave
 ```
 
+I'm also learning UVM with a separate
+[register-file smoke test](docs/verification.md#uvm-regfile-checks). It has a
+driver, monitor, reference model and scoreboard. I run it separately from the
+regression with `bash sim/run_reg_file_uvm.sh`; the
+[UVM setup](sim/README.md#uvm-regfile) lists its dependencies.
+
 The [simulation guide](sim/README.md) has every runner and output path, and
 [verification](docs/verification.md) says what each test covers and what it
 doesn't.

@@ -4,8 +4,10 @@ I verify Hazel in Verilator with directed SystemVerilog testbenches at two
 levels: module tests that drive one block, and smoke programs that run through
 the whole pipeline. On top of that, 19 upstream `rv32ui` tests run in a small
 local environment I call ISA-lite, and the register file has one Cocotb test
-that I wrote to learn Cocotb. Together they show that the cases I wrote behave
-as intended. They don't prove full RV32I or privileged-spec compliance, and
+that I wrote to learn Cocotb. I'm now learning UVM with a separate
+[register-file smoke test](#uvm-regfile-checks). Together they show that the
+cases I wrote behave as intended. They don't prove full RV32I or privileged-spec
+compliance, and
 [Known Gaps](#known-gaps) lists what I know is missing.
 
 ## Two Levels of Tests
@@ -124,6 +126,33 @@ I'll only bring Cocotb to other modules when randomized memory latency, large
 test matrices or a golden-memory model for the cache make the extra Python
 flow worth it. Commands, dependencies, seed replay and output paths are in the
 [simulation guide](../sim/README.md#cocotb-regfile).
+
+### UVM Regfile Checks
+
+My first UVM exercise now connects a sequence, sequencer, driver and monitor
+through `regfile_agent`, with a separate reference model and scoreboard in
+[`regfile_smoke_test`](../tb/uvm/reg_file/regfile_smoke_test.sv). The monitor
+sends observations through its analysis port to the scoreboard. This test runs
+separately from the 20-entry regression.
+
+The current [sequence](../tb/uvm/reg_file/regfile_sequence.sv) sends eight
+fixed items: reset with a write asserted, a write to x7, then rs1-only,
+rs2-only and both-port reads of x7 with write enable on and off. The bypass
+items change the write data so the forwarded value differs from stored data.
+The monitor samples inputs and read outputs 1 ns after the falling edge, then
+publishes that observation at the next rising edge. The scoreboard compares
+both read ports before calling the model's `on_rising_edge`, so the comparison
+uses the stored state from before that write.
+
+The environment check on 2026-11-30 passed with an earlier sequence: three
+observations, six port checks, `UVM_ERROR=0` and `UVM_FATAL=0`. It also reported
+the `NO_DPI_USED` and `NO_VISIT_CHECK` warnings from the no-DPI configuration.
+That result predates the bypass expansion in commit `0139408` and does not
+validate the current eight-item sequence. I have not recorded a run of that
+revision here yet.
+
+Commands, dependencies and output paths are in the
+[simulation guide](../sim/README.md#uvm-regfile).
 
 ### Stage Hierarchy and Observation Paths
 
@@ -253,6 +282,7 @@ The last runs I recorded:
 | 2026-11-20 | The Cocotb regfile test with seeds 1, 42 and 2026, then the full regression | Both passed |
 | 2026-11-21 | The 19 default ISA-lite tests | All passed |
 | 2026-11-26 | The full regression after upgrading Verilator from 5.046 to 5.054 and deleting `sim/build` | All passed |
+| 2026-11-30 | Linux environment upgrade to Verilator 5.054: clean UVM regfile build, directed regfile test, workspace Verilator lint and a Z3 constraint smoke | All passed in the environment-setup session; the earlier UVM sequence had 3 observations, 6 port checks, 0 errors and 0 fatals, with 2 no-DPI warnings. This was before commit `0139408`; the full regression and ISA-lite were not rerun |
 
 ## Known Gaps
 
@@ -272,5 +302,8 @@ The last runs I recorded:
 - There is no periodic timer test, since software can't read `mtime` yet.
 - The Cocotb test only covers the register file through its ports. Its three
   seeds with 200 random cycles each are only a sample of the input space.
+- The UVM exercise currently has a short fixed sequence, with no randomized
+  regression or functional coverage. The expanded bypass sequence still needs
+  a recorded run; the earlier environment check does not establish its result.
 - The check after the stage split reran the existing tests through the new
   hierarchy. It isn't a formal equivalence check.
