@@ -31,7 +31,7 @@ async def test_reg_file(dut):
         dut.reset.value = 0
         dut.rf_write_W.value = 1
         dut.rd_idx_W.value = idx
-        dut.WB_mux_result.value = 0xFFFF_FFFF
+        dut.WB_mux_result.value = 0xA500_0000 | idx
         
         await RisingEdge(dut.clk)
         
@@ -42,8 +42,8 @@ async def test_reg_file(dut):
         await ReadOnly()
         
         actual_rs1 = int(dut.rs1_val_D.value)
-        assert actual_rs1 == 0xFFFF_FFFF, (
-            f"Write failed: rs1 x{idx} expected 0xFFFF_FFFF, got {actual_rs1}"
+        assert actual_rs1 == 0xA500_0000 | idx, (
+            f"Write failed: rs1 x{idx} expected {0xA500_0000 | idx}, got {actual_rs1}"
         )
         
     await FallingEdge(dut.clk)
