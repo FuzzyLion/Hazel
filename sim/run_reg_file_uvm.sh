@@ -13,7 +13,7 @@ mkdir -p "$SIM_BUILD_DIR"
 
 uvm_src="$PWD/tools/uvm-core-2020.3.1/src"
 
-run_verilator --binary --timing -j 2 -Wno-fatal \
+run_verilator --binary --timing -j 8 -Wno-fatal \
   -Wno-DECLFILENAME -Wno-TIMESCALEMOD -Wno-UNUSEDSIGNAL -Wno-UNUSEDPARAM \
   --timescale-override 1ns/1ps \
   --top-module regfile_top \

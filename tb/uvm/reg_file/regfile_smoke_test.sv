@@ -35,7 +35,7 @@ package regfile_test_pkg;
 
             phase.raise_objection(this);
             seq.start(agent.sqr);
-            #2ns;  // Allow the monitor to finish its final sample
+            #3ns;  // Allow the monitor to finish its final sample
             phase.drop_objection(this);
         endtask
     endclass
