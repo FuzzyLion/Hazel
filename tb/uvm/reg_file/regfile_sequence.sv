@@ -4,224 +4,94 @@ package regfile_sequence_pkg;
     import uvm_pkg::*;
     import regfile_pkg::regfile_item;
     import core_types_pkg::ADDR_WIDTH;
+    import core_types_pkg::WORD_WIDTH;
 
     class regfile_smoke_sequence extends uvm_sequence #(regfile_item);
         `uvm_object_utils(regfile_smoke_sequence)
 
         int unsigned idx;
-//        int unsigned round;
-//        regfile_item item;
 
         function new(string name = "regfile_smoke_sequence");
             super.new(name);
         endfunction //new()
 
-        virtual task automatic body();
-            // Initial test for every regs
+        virtual task automatic assign_seq(
+            logic reset, logic we,
+            logic [ADDR_WIDTH - 1:0] rd,
+            logic [WORD_WIDTH - 1:0] wdata,
+            logic [ADDR_WIDTH - 1:0] rs1,
+            logic [ADDR_WIDTH - 1:0] rs2
+        );
             req = regfile_item::type_id::create("req");
+
             start_item(req);
-            req.reset = 1'b1;
-            req.we = 1'b0;
-            req.rd = 5'd0;
-            req.wdata = 32'd0;
-            req.rs1 = 5'd0;
-            req.rs2 = 5'd0;
+            req.reset = reset;
+            req.we = we;
+            req.rd = rd;
+            req.wdata = wdata;
+            req.rs1 = rs1;
+            req.rs2 = rs2;
             finish_item(req);
 
-            for (idx = 1; idx < 32; idx++) begin
-                req = regfile_item::type_id::create("req");
-                start_item(req);
-                req.reset = 1'b0;
-                req.we = 1'b1;
-                req.rd = ADDR_WIDTH'(idx);
-                req.wdata = 32'hA500_0000 | idx;
-                req.rs1 = ADDR_WIDTH'(idx);
-                req.rs2 = ADDR_WIDTH'(31 - idx);
-                finish_item(req);
+        endtask //automatic
 
-                req = regfile_item::type_id::create("req");
-                start_item(req);
-                req.reset = 1'b0;
-                req.we = 1'b0;
-                req.rd = ADDR_WIDTH'(idx);
-                req.wdata = 32'hA500_0000 | idx;
-                req.rs1 = ADDR_WIDTH'(idx);
-                req.rs2 = ADDR_WIDTH'(31 - idx);
-                finish_item(req);
+        virtual task automatic body();
+            // Initial test for every regs
+            assign_seq(1'b1, 1'b0, 5'd0, 32'd0, 5'd0, 5'd0);
+
+            for (idx = 1; idx < 32; idx++) begin
+                assign_seq(1'b0, 1'b1, ADDR_WIDTH'(idx),
+                           32'hA500_0000 | idx, ADDR_WIDTH'(idx), ADDR_WIDTH'(31 - idx));
+
+                assign_seq(1'b0, 1'b0, ADDR_WIDTH'(idx),
+                           32'hA500_0000 | idx, ADDR_WIDTH'(idx), ADDR_WIDTH'(31 - idx));
             end
 
             // Reset function test
-            req = regfile_item::type_id::create("req");
-            start_item(req);
-            req.reset = 1'b1;
-            req.we = 1'b0;
-            req.rd = 5'd0;
-            req.wdata = 32'd0;
-            req.rs1 = 5'd0;
-            req.rs2 = 5'd0;
-            finish_item(req);
+            assign_seq(1'b1, 1'b0, 5'd0, 32'd0, 5'd0, 5'd0);
 
             for (idx = 0; idx < 32; idx++) begin
-                req = regfile_item::type_id::create("req");
-                start_item(req);
-                req.reset = 1'b0;
-                req.we = 1'b0;
-                req.rd = ADDR_WIDTH'(idx);
-                req.wdata = 32'h0;
-                req.rs1 = ADDR_WIDTH'(idx);
-                req.rs2 = ADDR_WIDTH'(31 - idx);
-                finish_item(req);
+                assign_seq(1'b0, 1'b0, ADDR_WIDTH'(idx),
+                           32'h0, ADDR_WIDTH'(idx), ADDR_WIDTH'(31 - idx));
             end
 
             // Synchronous Write Check
-            req = regfile_item::type_id::create("req");
-            start_item(req);
-            req.reset = 1'b0;
-            req.we = 1'b1;
-            req.rd = 5'd7;
-            req.wdata = 32'd100;
-            req.rs1 = 5'd7;
-            req.rs2 = 5'd0;
-            finish_item(req);
+            assign_seq(1'b0, 1'b1, 5'd7, 32'd100, 5'd7, 5'd0);
 
             // Bypass Check Port rs1 - we = 1
-            req = regfile_item::type_id::create("req");
-            start_item(req);
-            req.reset = 1'b0;
-            req.we = 1'b1;
-            req.rd = 5'd7;
-            req.wdata = 32'd200;
-            req.rs1 = 5'd7;
-            req.rs2 = 5'd0;
-            finish_item(req);
+            assign_seq(1'b0, 1'b1, 5'd7, 32'd200, 5'd7, 5'd0);
 
             // Bypass Check Port rs1 - we = 0
-            req = regfile_item::type_id::create("req");
-            start_item(req);
-            req.reset = 1'b0;
-            req.we = 1'b0;
-            req.rd = 5'd7;
-            req.wdata = 32'd0;
-            req.rs1 = 5'd7;
-            req.rs2 = 5'd0;
-            finish_item(req);
-            
+            assign_seq(1'b0, 1'b0, 5'd7, 32'd0, 5'd7, 5'd0);
+
             // Bypass Check Port rs2 - we = 1
-            req = regfile_item::type_id::create("req");
-            start_item(req);
-            req.reset = 1'b0;
-            req.we = 1'b1;
-            req.rd = 5'd7;
-            req.wdata = 32'd300;
-            req.rs1 = 5'd0;
-            req.rs2 = 5'd7;
-            finish_item(req);
+            assign_seq(1'b0, 1'b1, 5'd7, 32'd300, 5'd0, 5'd7);
 
             // Bypass Check Port rs2 - we = 0
-            req = regfile_item::type_id::create("req");
-            start_item(req);
-            req.reset = 1'b0;
-            req.we = 1'b0;
-            req.rd = 5'd7;
-            req.wdata = 32'd0;
-            req.rs1 = 5'd0;
-            req.rs2 = 5'd7;
-            finish_item(req);
+            assign_seq(1'b0, 1'b0, 5'd7, 32'd0, 5'd0, 5'd7);
 
             // Bypass Check Double Ports - we = 1
-            req = regfile_item::type_id::create("req");
-            start_item(req);
-            req.reset = 1'b0;
-            req.we = 1'b1;
-            req.rd = 5'd7;
-            req.wdata = 32'd400;
-            req.rs1 = 5'd7;
-            req.rs2 = 5'd7;
-            finish_item(req);
+            assign_seq(1'b0, 1'b1, 5'd7, 32'd400, 5'd7, 5'd7);
 
             // Bypass Check Double Ports - we = 0
-            req = regfile_item::type_id::create("req");
-            start_item(req);
-            req.reset = 1'b0;
-            req.we = 1'b0;
-            req.rd = 5'd7;
-            req.wdata = 32'd0;
-            req.rs1 = 5'd7;
-            req.rs2 = 5'd7;
-            finish_item(req);
+            assign_seq(1'b0, 1'b0, 5'd7, 32'd0, 5'd7, 5'd7);
 
             // Change wdata while disable we - bypass should also disable
-            req = regfile_item::type_id::create("req");
-            start_item(req);
-            req.reset = 1'b0;
-            req.we = 1'b0;
-            req.rd = 5'd3;
-            req.wdata = 32'd12345;
-            req.rs1 = 5'd3;
-            req.rs2 = 5'd3;
-            finish_item(req);
+            assign_seq(1'b0, 1'b0, 5'd3, 32'd12345, 5'd3, 5'd3);
 
-            req = regfile_item::type_id::create("req");
-            start_item(req);
-            req.reset = 1'b0;
-            req.we = 1'b0;
-            req.rd = 5'd0;
-            req.wdata = 32'd0;
-            req.rs1 = 5'd3;
-            req.rs2 = 5'd3;
-            finish_item(req);
+            assign_seq(1'b0, 1'b0, 5'd0, 32'd0, 5'd3, 5'd3);
 
             // x0 Priority Check
-            req = regfile_item::type_id::create("req");
-            start_item(req);
-            req.reset = 1'b0;
-            req.we = 1'b1;
-            req.rd = 5'd0;
-            req.wdata = 32'd50;
-            req.rs1 = 5'd0;
-            req.rs2 = 5'd0;
-            finish_item(req);
+            assign_seq(1'b0, 1'b1, 5'd0, 32'd50, 5'd0, 5'd0);
 
-            req = regfile_item::type_id::create("req");
-            start_item(req);
-            req.reset = 1'b0;
-            req.we = 1'b0;
-            req.rd = 5'd0;
-            req.wdata = 32'd50;
-            req.rs1 = 5'd0;
-            req.rs2 = 5'd0;
-            finish_item(req);
+            assign_seq(1'b0, 1'b0, 5'd0, 32'd50, 5'd0, 5'd0);
 
             // Reset Priority Check
-            req = regfile_item::type_id::create("req");
-            start_item(req);
-            req.reset = 1'b0;
-            req.we = 1'b1;
-            req.rd = 5'd7;
-            req.wdata = 32'd20;
-            req.rs1 = 5'd7;
-            req.rs2 = 5'd7;
-            finish_item(req);
+            assign_seq(1'b0, 1'b1, 5'd7, 32'd20, 5'd7, 5'd7);
 
-            req = regfile_item::type_id::create("req");
-            start_item(req);
-            req.reset = 1'b1;
-            req.we = 1'b1;
-            req.rd = 5'd7;
-            req.wdata = 32'd30;
-            req.rs1 = 5'd7;
-            req.rs2 = 5'd7;
-            finish_item(req);
+            assign_seq(1'b1, 1'b1, 5'd7, 32'd30, 5'd7, 5'd7);
 
-            req = regfile_item::type_id::create("req");
-            start_item(req);
-            req.reset = 1'b0;
-            req.we = 1'b0;
-            req.rd = 5'd7;
-            req.wdata = 32'd30;
-            req.rs1 = 5'd7;
-            req.rs2 = 5'd7;
-            finish_item(req);
+            assign_seq(1'b0, 1'b0, 5'd7, 32'd30, 5'd7, 5'd7);
 
             // With Random Inputs - Uniform Random
             // to be continue...

@@ -6,19 +6,21 @@ package regfile_reference_model_pkg;
         logic [WORD_WIDTH - 1 :0] regs [31:0];
 
         function void on_rising_edge(
-            logic reset, logic we, 
+            logic clk_edge, logic reset, logic we, 
             logic [ADDR_WIDTH - 1:0] rd, 
             logic [WORD_WIDTH - 1:0] wdata
             );
 
-            if (reset) begin
-                for (int idx = 0; idx < 32; idx++) begin
-                    regs[idx] = '0;
+            if (clk_edge) begin
+                if (reset) begin
+                    for (int idx = 0; idx < 32; idx++) begin
+                        regs[idx] = '0;
+                    end
                 end
-            end
-            else begin
-                if (we && (rd != 5'b0)) begin
-                    regs[rd] = wdata;
+                else begin
+                    if (we && (rd != 5'b0)) begin
+                        regs[rd] = wdata;
+                    end
                 end
             end
         endfunction

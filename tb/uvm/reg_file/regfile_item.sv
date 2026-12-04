@@ -4,6 +4,8 @@ package regfile_pkg;
 
     class regfile_item extends uvm_sequence_item;
 
+        bit clk_edge; 
+        // clk_edge = 1 means posedge, clk_edge = 0 means negedge
         rand bit we, reset;
         rand logic [4:0] rd, rs1, rs2;
         rand logic [31:0] wdata; 
@@ -13,6 +15,7 @@ package regfile_pkg;
         /* verilator lint_off WIDTHEXPAND */
         /* verilator lint_off WIDTHTRUNC */
         `uvm_object_utils_begin(regfile_item)
+            `uvm_field_int(clk_edge, UVM_DEFAULT)
             `uvm_field_int(reset, UVM_DEFAULT)
             `uvm_field_int(we, UVM_DEFAULT)
             `uvm_field_int(rd, UVM_DEFAULT)
