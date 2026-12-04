@@ -5,11 +5,15 @@ package regfile_sequence_pkg;
     import regfile_pkg::regfile_item;
     import core_types_pkg::ADDR_WIDTH;
     import core_types_pkg::WORD_WIDTH;
+    import regfile_random_pkg::regfile_random;
 
     class regfile_smoke_sequence extends uvm_sequence #(regfile_item);
         `uvm_object_utils(regfile_smoke_sequence)
 
         int unsigned idx;
+        int unsigned round;
+
+        regfile_random pkt = new();
 
         function new(string name = "regfile_smoke_sequence");
             super.new(name);
@@ -95,6 +99,25 @@ package regfile_sequence_pkg;
 
             // With Random Inputs - Uniform Random
             // to be continue...
+            for (round = 0; round < 100; round++) begin
+                if (pkt.randomize() == 1) begin
+                    assign_seq(1'b0, pkt.we, pkt.rd, 
+                                pkt.wdata, pkt.rs1, pkt.rs2); 
+                end
+                else begin
+                    $fatal(1, "Random sequence creation failed");
+                end
+            end
+
+            for (idx = 0; idx < 32; idx++) begin
+                
+                assign_seq(1'b0, 1'b0, 5'b0,
+                           32'h0 | idx, ADDR_WIDTH'(idx), ADDR_WIDTH'(31 - idx));
+
+                assign_seq(1'b0, 1'b0, 5'b0,
+                           32'h0 | idx, ADDR_WIDTH'(idx), ADDR_WIDTH'(31 - idx));
+                           
+            end
 
         endtask //automatic
 

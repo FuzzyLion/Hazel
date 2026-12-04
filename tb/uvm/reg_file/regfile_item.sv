@@ -6,9 +6,9 @@ package regfile_pkg;
 
         bit clk_edge; 
         // clk_edge = 1 means posedge, clk_edge = 0 means negedge
-        rand bit we, reset;
-        rand logic [4:0] rd, rs1, rs2;
-        rand logic [31:0] wdata; 
+        bit reset, we;
+        logic [4:0] rd, rs1, rs2;
+        logic [31:0] wdata; 
         logic [31:0] rs1_val, rs2_val;
 
         // UVM uses wide packer and comparer arguments for every field.
