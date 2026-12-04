@@ -7,18 +7,26 @@ from reg_file_model import RegFileModel
 import random
 import os
 
+def assign_inputs(dut, *, reset=None, we=None, rd=None, wdata=None, rs1=None, rs2=None):
+    if reset is not None:
+        dut.reset.value = reset
+    if we is not None:
+        dut.rf_write_W.value = we
+    if rd is not None:
+        dut.rd_idx_W.value = rd
+    if wdata is not None:
+        dut.WB_mux_result.value = wdata
+    if rs1 is not None:
+        dut.rs1_idx_rf.value = rs1
+    if rs2 is not None:
+        dut.rs2_idx_rf.value = rs2
+
+# Test starts, @cocotb.test() only works on the test function
 @cocotb.test()
 async def test_reg_file(dut):
 
-#    model = RegFileModel()
-
     dut.clk.value = 0
-    dut.reset.value = 1
-    dut.rf_write_W.value = 0
-    dut.rs1_idx_rf.value = 0
-    dut.rs2_idx_rf.value = 0
-    dut.rd_idx_W.value = 0
-    dut.WB_mux_result.value = 0
+    assign_inputs(dut, reset=1, we=0, rd=0, wdata=0, rs1=0, rs2=0)
 
     clock = Clock(dut.clk, 1, unit="ns")
     clock.start(start_high=False)
@@ -28,16 +36,12 @@ async def test_reg_file(dut):
     # Initialization test
     for idx in range(1, 32):
         await FallingEdge(dut.clk)
-        dut.reset.value = 0
-        dut.rf_write_W.value = 1
-        dut.rd_idx_W.value = idx
-        dut.WB_mux_result.value = 0xA500_0000 | idx
+        assign_inputs(dut, reset=0, we=1, rd=idx, wdata=0xA500_0000 | idx)
         
         await RisingEdge(dut.clk)
         
         await FallingEdge(dut.clk)
-        dut.rf_write_W.value = 0
-        dut.rs1_idx_rf.value = idx
+        assign_inputs(dut, we=0, rs1=idx)
         
         await ReadOnly()
         
@@ -47,17 +51,16 @@ async def test_reg_file(dut):
         )
         
     await FallingEdge(dut.clk)
-    dut.reset.value = 1
+    assign_inputs(dut, reset=1)
     
     await RisingEdge(dut.clk)
     
     await FallingEdge(dut.clk)
-    dut.reset.value = 0
+    assign_inputs(dut, reset=0)
     
     for idx in range(32):
         await FallingEdge(dut.clk)
-        dut.rs1_idx_rf.value = idx
-        dut.rs2_idx_rf.value = 31 - idx
+        assign_inputs(dut, rs1=idx, rs2=31 - idx)
 
         await ReadOnly()
 
@@ -72,16 +75,12 @@ async def test_reg_file(dut):
 
     # Synchronous Write
     await FallingEdge(dut.clk)
-    dut.reset.value = 0
-    dut.rf_write_W.value = 1
-    dut.rd_idx_W.value = 2
-    dut.WB_mux_result.value = 100
+    assign_inputs(dut, reset=0, we=1, rd=2, wdata=100)
 
     await RisingEdge(dut.clk)
 
     await FallingEdge(dut.clk)
-    dut.rf_write_W.value = 0
-    dut.rs1_idx_rf.value = 2
+    assign_inputs(dut, we=0, rs1=2)
 
     await ReadOnly()
 
@@ -92,16 +91,12 @@ async def test_reg_file(dut):
 
     # Combinational Read
     await FallingEdge(dut.clk)
-    dut.rd_idx_W.value = 3
-    dut.rf_write_W.value = 1
-    dut.WB_mux_result.value = 200
+    assign_inputs(dut, we=1, rd=3, wdata=200)
     
     await RisingEdge(dut.clk)
     
     await FallingEdge(dut.clk)
-    dut.rf_write_W.value = 0 
-    dut.rs1_idx_rf.value = 2 
-    dut.rs2_idx_rf.value = 3 
+    assign_inputs(dut, we=0, rs1=2, rs2=3)
 
     await ReadOnly()
 
@@ -115,8 +110,7 @@ async def test_reg_file(dut):
     )
     
     await FallingEdge(dut.clk)
-    dut.rs1_idx_rf.value = 3 
-    dut.rs2_idx_rf.value = 2 
+    assign_inputs(dut, rs1=3, rs2=2)
 
     await ReadOnly()
 
@@ -131,18 +125,13 @@ async def test_reg_file(dut):
 
     # Test Bypass
     await FallingEdge(dut.clk)
-    dut.rf_write_W.value = 1 
-    dut.rd_idx_W.value = 7 
-    dut.WB_mux_result.value = 20 
+    assign_inputs(dut, we=1, rd=7, wdata=20)
 
     await RisingEdge(dut.clk)
 
     await FallingEdge(dut.clk)
-    dut.rf_write_W.value = 0 # When rf_write = 0, bypass will not activate
-    dut.rs1_idx_rf.value = 7
-    dut.rs2_idx_rf.value = 7
-    dut.rd_idx_W.value = 7
-    dut.WB_mux_result.value = 30
+    # When rf_write = 0, bypass will not activate
+    assign_inputs(dut, we=0, rd=7, wdata=30, rs1=7, rs2=7)
 
     await ReadOnly()
 
@@ -157,11 +146,8 @@ async def test_reg_file(dut):
 
     await Timer(100, unit="ps")
 
-    dut.rf_write_W.value = 1 # When rf_write = 1, bypass will activate
-    dut.rs1_idx_rf.value = 7
-    dut.rs2_idx_rf.value = 7
-    dut.rd_idx_W.value = 7
-    dut.WB_mux_result.value = 30
+    # When rf_write = 1, bypass will activate
+    assign_inputs(dut, we=1, rd=7, wdata=30, rs1=7, rs2=7)
 
     await ReadOnly()
 
@@ -176,14 +162,12 @@ async def test_reg_file(dut):
 
     # x0 Priority Check
     await FallingEdge(dut.clk)
-    dut.rd_idx_W.value = 0
-    dut.WB_mux_result.value = 50
+    assign_inputs(dut, rd=0, wdata=50)
 
     await RisingEdge(dut.clk)
 
     await FallingEdge(dut.clk)
-    dut.rs1_idx_rf.value = 0
-    dut.rs2_idx_rf.value = 0
+    assign_inputs(dut, rs1=0, rs2=0)
 
     await ReadOnly()
 
@@ -198,17 +182,12 @@ async def test_reg_file(dut):
     
     # Reset Priority Check
     await FallingEdge(dut.clk)
-    dut.reset.value = 0
-    dut.rf_write_W.value = 1
-    dut.rd_idx_W.value = 7
-    dut.WB_mux_result.value = 20
+    assign_inputs(dut, reset=0, we=1, rd=7, wdata=20)
     
     await RisingEdge(dut.clk)
     
     await FallingEdge(dut.clk)
-    dut.rf_write_W.value = 0
-    dut.rs1_idx_rf.value = 7
-    dut.rs2_idx_rf.value = 7
+    assign_inputs(dut, we=0, rs1=7, rs2=7)
     
     await ReadOnly()
     
@@ -223,12 +202,7 @@ async def test_reg_file(dut):
     
     await Timer(100, unit="ps")
     
-    dut.reset.value = 1
-    dut.rf_write_W.value = 1
-    dut.rs1_idx_rf.value = 7
-    dut.rs2_idx_rf.value = 7
-    dut.rd_idx_W.value = 7
-    dut.WB_mux_result.value = 30
+    assign_inputs(dut, reset=1, we=1, rd=7, wdata=30, rs1=7, rs2=7)
     
     await ReadOnly()
     
@@ -244,10 +218,7 @@ async def test_reg_file(dut):
     await RisingEdge(dut.clk)
     
     await FallingEdge(dut.clk)
-    dut.reset.value = 1
-    dut.rf_write_W.value = 0
-    dut.rs1_idx_rf.value = 7
-    dut.rs2_idx_rf.value = 7
+    assign_inputs(dut, reset=1, we=0, rs1=7, rs2=7)
     
     await ReadOnly()
     
@@ -264,26 +235,19 @@ async def test_reg_file(dut):
     model = RegFileModel()
 
     await FallingEdge(dut.clk)
-    dut.reset.value = 1
-    dut.rf_write_W.value = 0
-    dut.rd_idx_W.value = 7
-    dut.WB_mux_result.value = 100
+    assign_inputs(dut, reset=1, we=0, rd=7, wdata=100)
 
     await RisingEdge(dut.clk)
     model.on_rising_edge(reset=True, we=0, rd=7, data=100)
     
     await FallingEdge(dut.clk)
-    dut.reset.value = 0
-    dut.rf_write_W.value = 1
-    dut.rd_idx_W.value = 7
-    dut.rs1_idx_rf.value = 7
-    dut.WB_mux_result.value = 100
+    assign_inputs(dut, reset=0, we=1, rd=7, wdata=100, rs1=7)
     
     await RisingEdge(dut.clk)
     model.on_rising_edge(reset=False, we=1, rd=7, data=100)
     
     await FallingEdge(dut.clk)
-    dut.rf_write_W.value = 0
+    assign_inputs(dut, we=0)
 
     await ReadOnly()
 
@@ -294,10 +258,7 @@ async def test_reg_file(dut):
     )
 
     await FallingEdge(dut.clk)
-    dut.rs1_idx_rf.value = 7
-    dut.rf_write_W.value = 1
-    dut.rd_idx_W.value = 7
-    dut.WB_mux_result.value = 200
+    assign_inputs(dut, we=1, rd=7, wdata=200, rs1=7)
 
     await ReadOnly()
     
@@ -309,10 +270,7 @@ async def test_reg_file(dut):
 
     await Timer(100, unit="ps")
 
-    dut.rs1_idx_rf.value = 7
-    dut.rf_write_W.value = 0
-    dut.rd_idx_W.value = 7
-    dut.WB_mux_result.value = 200
+    assign_inputs(dut, we=0, rd=7, wdata=200, rs1=7)
 
     await ReadOnly()
 
@@ -335,12 +293,7 @@ async def test_reg_file(dut):
         data = rng.randrange(2**32)
 
         await FallingEdge(dut.clk)
-        dut.reset.value = 0
-        dut.rf_write_W.value = we
-        dut.rd_idx_W.value = rd
-        dut.rs1_idx_rf.value = rs1
-        dut.rs2_idx_rf.value = rs2
-        dut.WB_mux_result.value = data
+        assign_inputs(dut, reset=0, we=we, rd=rd, wdata=data, rs1=rs1, rs2=rs2)
 
         await ReadOnly()
 
@@ -364,15 +317,14 @@ async def test_reg_file(dut):
     
     ## Check regs values in the end
     await FallingEdge(dut.clk)
-    dut.rf_write_W.value = 0
+    assign_inputs(dut, we=0)
     
     for idx in range(32):
         rs1 = idx
         rs2 = 31 - idx
         
         await FallingEdge(dut.clk)
-        dut.rs1_idx_rf.value = rs1
-        dut.rs2_idx_rf.value = rs2
+        assign_inputs(dut, rs1=rs1, rs2=rs2)
         
         await ReadOnly()
         
@@ -424,12 +376,7 @@ async def test_reg_file(dut):
             mode_counts[mode] += 1
             
         await FallingEdge(dut.clk)
-        dut.reset.value = 0
-        dut.rf_write_W.value = 1
-        dut.rd_idx_W.value = rd
-        dut.rs1_idx_rf.value = rs1 & 0x1F
-        dut.rs2_idx_rf.value = rs2 & 0x1F
-        dut.WB_mux_result.value = data
+        assign_inputs(dut, reset=0, we=1, rd=rd, wdata=data, rs1=rs1 & 0x1F, rs2=rs2 & 0x1F)
 
         await ReadOnly()
 
@@ -452,15 +399,14 @@ async def test_reg_file(dut):
         model.on_rising_edge(reset=False, we=we, rd=rd, data=data)
         
     await FallingEdge(dut.clk)
-    dut.rf_write_W.value = 0
+    assign_inputs(dut, we=0)
     
     for idx in range(32):
         rs1 = idx
         rs2 = 31 - idx
         
         await FallingEdge(dut.clk)
-        dut.rs1_idx_rf.value = rs1
-        dut.rs2_idx_rf.value = rs2
+        assign_inputs(dut, rs1=rs1, rs2=rs2)
         
         await ReadOnly()
         
