@@ -25,7 +25,7 @@ sim_bin="$SIM_BUILD_DIR/obj_dir/regfile_top"
 
 run_simulation "$SIM_BUILD_DIR/regfile_top.vcd" "$sim_bin"
 
-# for seed in 1 42 2026; do
-#    printf '\n=== seed %s ===\n' "$seed"
-#    "$sim_bin" "+verilator+seed+$seed"
-# done
+for seed in 1 42 2026; do
+  printf '\n=== seed %s ===\n' "$seed"
+  "$sim_bin" "+verilator+seed+$seed"
+done
