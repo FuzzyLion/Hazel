@@ -12,6 +12,7 @@ package regfile_sequence_pkg;
 
         int unsigned idx;
         int unsigned round;
+        int mode_count[4] = '{0, 0, 0, 0};
 
         regfile_random pkt = new();
 
@@ -98,7 +99,6 @@ package regfile_sequence_pkg;
             assign_seq(1'b0, 1'b0, 5'd7, 32'd30, 5'd7, 5'd7);
 
             // With Random Inputs - Uniform Random
-            // to be continue...
             for (round = 0; round < 100; round++) begin
                 if (pkt.randomize() == 1) begin
                     assign_seq(1'b0, pkt.we, pkt.rd, 
@@ -110,14 +110,60 @@ package regfile_sequence_pkg;
             end
 
             for (idx = 0; idx < 32; idx++) begin
-                
                 assign_seq(1'b0, 1'b0, 5'b0,
                            32'h0 | idx, ADDR_WIDTH'(idx), ADDR_WIDTH'(31 - idx));
-
-                assign_seq(1'b0, 1'b0, 5'b0,
-                           32'h0 | idx, ADDR_WIDTH'(idx), ADDR_WIDTH'(31 - idx));
-                           
             end
+
+            // Biased Random: Read-port Bypass
+            for (round = 0; round < 100; round++) begin
+                if (pkt.randomize() == 1) begin
+                    if (pkt.mode == 0) begin
+                        mode_count[pkt.mode] += 1;  
+                        if (pkt.rs1 == pkt.rd_without_x0) begin
+                            pkt.rs1 += pkt.bias;
+                        end
+                        if (pkt.rs2 == pkt.rd_without_x0) begin
+                            pkt.rs2 += pkt.bias;
+                        end
+                    end
+                    else if (pkt.mode == 1) begin
+                        pkt.rs1 = pkt.rd_without_x0;
+                        mode_count[pkt.mode] += 1;  
+                        if (pkt.rs2 == pkt.rd_without_x0) begin
+                            pkt.rs2 += pkt.bias;
+                        end
+                    end
+                    else if (pkt.mode == 2) begin
+                        pkt.rs2 = pkt.rd_without_x0;
+                        mode_count[pkt.mode] += 1;  
+                        if (pkt.rs1 == pkt.rd_without_x0) begin
+                            pkt.rs1 += pkt.bias;
+                        end
+                    end
+                    else if (pkt.mode == 3) begin
+                        pkt.rs1 = pkt.rd_without_x0;
+                        pkt.rs2 = pkt.rd_without_x0;
+                        mode_count[pkt.mode] += 1;
+                    end
+
+                    assign_seq(1'b0, 1'b1, 
+                            pkt.rd_without_x0, pkt.wdata, pkt.rs1, pkt.rs2);
+                    // rs1 & rs2 will be automatically cutted off here, do not need any protections
+                end
+                else begin
+                    $fatal(1, "Random sequence creation failed");
+                end
+            end
+
+            for (idx = 0; idx < 32; idx++) begin
+                assign_seq(1'b0, 1'b0, 5'b0,
+                           32'h0 | idx, ADDR_WIDTH'(idx), ADDR_WIDTH'(31 - idx));
+            end
+
+            $display("Two ports miss: %d\n", mode_count[0]);
+            $display("Only rs1 hits: %d\n", mode_count[1]);
+            $display("Only rs2 hits: %d\n", mode_count[2]);
+            $display("Two ports hit: %d", mode_count[3]);
 
         endtask //automatic
 
