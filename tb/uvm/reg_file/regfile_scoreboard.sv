@@ -9,7 +9,7 @@ package regfile_scoreboard_pkg;
     class regfile_scoreboard extends uvm_scoreboard;
         `uvm_component_utils(regfile_scoreboard)
 
-        int mode_observe[4] = '{0, 0, 0, 0};
+        // int mode_observe[4] = '{0, 0, 0, 0};
 
         regfile_reference_model rf;
         // Accecpt data type like regfile_item
@@ -57,21 +57,21 @@ package regfile_scoreboard_pkg;
                 mismatch_count = mismatch_count + 1;
             end
 
-            if (regfile_global_pkg::biased_boolean == 1 && 
-                !item.clk_edge && !item.reset && item.we && item.rd != 0) begin
-                if (item.rs1 != item.rd && item.rs2 != item.rd) begin
-                    mode_observe[0] += 1;
-                end
-                else if (item.rs1 == item.rd && item.rs2 != item.rd) begin
-                    mode_observe[1] += 1;
-                end
-                else if (item.rs1 != item.rd && item.rs2 == item.rd) begin
-                    mode_observe[2] += 1;
-                end
-                else if (item.rs1 == item.rd && item.rs2 == item.rd) begin
-                    mode_observe[3] += 1;
-                end
-            end
+            // if (regfile_global_pkg::biased_boolean == 1 &&
+            //     !item.clk_edge && !item.reset && item.we && item.rd != 0) begin
+            //     if (item.rs1 != item.rd && item.rs2 != item.rd) begin
+            //         mode_observe[0] += 1;
+            //     end
+            //     else if (item.rs1 == item.rd && item.rs2 != item.rd) begin
+            //         mode_observe[1] += 1;
+            //     end
+            //     else if (item.rs1 != item.rd && item.rs2 == item.rd) begin
+            //         mode_observe[2] += 1;
+            //     end
+            //     else if (item.rs1 == item.rd && item.rs2 == item.rd) begin
+            //         mode_observe[3] += 1;
+            //     end
+            // end
 
             round = round + 1;
         endfunction
@@ -91,10 +91,11 @@ package regfile_scoreboard_pkg;
                     round, mismatch_count);
             end
 
-            $display("Monitor observtion two ports miss: %d\n", mode_observe[0]);
-            $display("Monitor observation only rs1 hits: %d\n", mode_observe[1]);
-            $display("Monitor observation only rs2 hits: %d\n", mode_observe[2]);
-            $display("Monitor observation two ports hit: %d", mode_observe[3]);
+
+            // $display("Monitor observtion two ports miss: %d\n", mode_observe[0]);
+            // $display("Monitor observation only rs1 hits: %d\n", mode_observe[1]);
+            // $display("Monitor observation only rs2 hits: %d\n", mode_observe[2]);
+            // $display("Monitor observation two ports hit: %d", mode_observe[3]);
         endfunction
         
     endclass

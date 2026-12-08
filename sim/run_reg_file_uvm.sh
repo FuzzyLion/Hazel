@@ -15,7 +15,7 @@ exec > >(tee "$SIM_BUILD_DIR/run.log") 2>&1
 
 uvm_src="$PWD/tools/uvm-core-2020.3.1/src"
 
-run_verilator --binary --timing -j 8 -Wno-fatal \
+run_verilator --binary --timing --coverage-user -j 8 -Wno-fatal \
   -Wno-DECLFILENAME -Wno-TIMESCALEMOD -Wno-UNUSEDSIGNAL -Wno-UNUSEDPARAM \
   --timescale-override 1ns/1ps \
   --top-module regfile_top \
