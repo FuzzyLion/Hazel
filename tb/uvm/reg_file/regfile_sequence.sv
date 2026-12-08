@@ -115,7 +115,7 @@ package regfile_sequence_pkg;
             end
 
             // Biased Random: Read-port Bypass
-            regfile_global_pkg::biased_boolean = 1;
+            regfile_global_pkg::biased_boolean = 1; // clamp
 
             for (round = 0; round < 100; round++) begin
                 if (pkt.randomize() == 1) begin

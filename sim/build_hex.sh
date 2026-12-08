@@ -49,6 +49,8 @@ fi
 mkdir -p "$BUILD_DIR"
 
 BASENAME="$(basename "${ASM_FILE%.s}")"
+exec > >(tee "$BUILD_DIR/${BASENAME}.log") 2>&1
+
 ELF_FILE="$BUILD_DIR/$BASENAME.elf"
 DUMP_FILE="$BUILD_DIR/$BASENAME.dump"
 MAP_FILE="$BUILD_DIR/$BASENAME.map"

@@ -17,7 +17,25 @@ The regression needs the [Cocotb environment](#cocotb-regfile) active, and it
 stops at the first runner that fails.
 
 Each runner keeps its Verilator build in `sim/build/<test>/obj_dir/` and
-reuses it on the next run. When I upgraded Verilator from 5.046 to 5.054, the
+reuses it on the next run. After creating its build directory, it also sends
+standard output and standard error to both the terminal and
+`sim/build/<test>/run.log`. Each invocation overwrites that log; a multi-seed
+runner keeps all of its seeds in the same log. For example:
+
+```bash
+less -R sim/build/reg_file_uvm/run.log
+less -R sim/build/regression/run.log
+```
+
+The regression log includes output from all runners it calls, and each child
+runner also keeps its own log. ISA-lite uses `sim/build/riscv_lite/run.log`,
+including when called through `run_isa_lite_addi.sh`; Cocotb uses
+`sim/build/cocotb_reg_file/run.log`. The two assembly build scripts save
+`<source-name>.log` alongside their ELF and dump files. Setup errors before
+the logging redirection remain terminal-only. The sourced helper `trace.sh`
+uses its caller's output and does not create a separate log.
+
+When I upgraded Verilator from 5.046 to 5.054, the
 first runner stopped with `No rule to make target` and a path into the removed
 5.046 install, because the make dependency files in `obj_dir/` still pointed
 there. After an upgrade I delete the build folder once, and the next run
@@ -96,8 +114,10 @@ The runner builds `regfile_top` from the
 [RegFile file list](../tb/uvm/reg_file/filelist.f), the same list the
 [editor setup](../.slang/README.md#uvm) reads. The executable goes to
 `sim/build/reg_file_uvm/obj_dir/regfile_top`, and `TRACE=1` writes
-`sim/build/reg_file_uvm/regfile_top.vcd`. The sequence is fixed, so the
-runner runs the test once and there is no seed to set.
+`sim/build/reg_file_uvm/regfile_top_seed<seed>.vcd`. The runner compiles once
+and runs seeds `1`, `42`, and `2026` in order. Each seed runs the directed
+checks, random stimulus, and readback from the beginning. To replay only one
+seed, keep just that value in the script's `for seed in ...` list.
 
 Every run prints two UVM warnings, `NO_DPI_USED` and `NO_VISIT_CHECK`. Both
 come from loading UVM with `UVM_NO_DPI`, and neither affects the checks.
@@ -170,6 +190,10 @@ script, objcopy, objdump and Verilator are in
 | `sim/build/programs/` | Preprocessed assembly, ELF, dump and map files for my programs |
 | `sim/build/<test>/obj_dir/` | Verilator's C++ and the simulation executables |
 | `sim/build/<test>/*.vcd` | Waveforms from `TRACE=1` |
+| `sim/build/<test>/run.log` | Runner output and errors from the latest invocation |
+| `sim/build/regression/run.log` | Combined output of the latest regression |
+| `sim/build/programs/<source-name>.log` | Smoke/trap program build output |
+| `sim/build/riscv_lite/<source-name>.log` | ISA-lite program build output |
 | `sim/build/cocotb_reg_file/` | The Cocotb Verilator build and the last run's `results.xml` |
 | `sim/build/riscv_lite/` | ISA-lite ELF, dump and Verilator output |
 | `sim/build/riscv_lite/verilator/<case>/rv32ui_<case>.vcd` | Per-case ISA-lite waveforms from `TRACE=1` |

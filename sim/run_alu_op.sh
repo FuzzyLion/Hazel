@@ -11,6 +11,8 @@ cd "$REPO_ROOT"
 
 mkdir -p "$SIM_BUILD_DIR"
 
+exec > >(tee "$SIM_BUILD_DIR/run.log") 2>&1
+
 run_verilator -sv --timing --binary -Wall -Wno-fatal \
   -Wno-DECLFILENAME -Wno-TIMESCALEMOD -Wno-UNUSEDSIGNAL -Wno-UNUSEDPARAM \
   --top-module alu_op_tb \

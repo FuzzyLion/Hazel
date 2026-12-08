@@ -39,6 +39,8 @@ fi
 mkdir -p "$BUILD_DIR" "$(dirname "$REPO_ROOT/$HEX_FILE")"
 
 BASENAME="$(basename "${ASM_FILE%.S}")"
+exec > >(tee "$BUILD_DIR/${BASENAME}.log") 2>&1
+
 ELF_FILE="$BUILD_DIR/$BASENAME.elf"
 DUMP_FILE="$BUILD_DIR/$BASENAME.dump"
 HEX_PATH="$REPO_ROOT/$HEX_FILE"

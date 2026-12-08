@@ -10,6 +10,8 @@ SIM_BUILD_DIR="$SCRIPT_DIR/build/smoke_unsupported_csr_trap"
 cd "$REPO_ROOT"
 mkdir -p "$SIM_BUILD_DIR"
 
+exec > >(tee "$SIM_BUILD_DIR/run.log") 2>&1
+
 bash "$SCRIPT_DIR/build_hex.sh" \
   programs/asm/smoke_unsupported_csr_trap.s \
   programs/hex/smoke_unsupported_csr_trap.hex \

@@ -10,6 +10,8 @@ SIM_BUILD_DIR="$SCRIPT_DIR/build/smoke_sync_exception_timer_priority"
 cd "$REPO_ROOT"
 mkdir -p "$SIM_BUILD_DIR"
 
+exec > >(tee "$SIM_BUILD_DIR/run.log") 2>&1
+
 bash "$SCRIPT_DIR/build_hex.sh" \
   programs/asm/smoke_sync_exception_timer_priority.s \
   programs/hex/smoke_sync_exception_timer_priority.hex \

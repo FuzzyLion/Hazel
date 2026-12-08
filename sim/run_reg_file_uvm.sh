@@ -11,6 +11,8 @@ cd "$REPO_ROOT"
 
 mkdir -p "$SIM_BUILD_DIR"
 
+exec > >(tee "$SIM_BUILD_DIR/run.log") 2>&1
+
 uvm_src="$PWD/tools/uvm-core-2020.3.1/src"
 
 run_verilator --binary --timing -j 8 -Wno-fatal \
@@ -23,9 +25,10 @@ run_verilator --binary --timing -j 8 -Wno-fatal \
 
 sim_bin="$SIM_BUILD_DIR/obj_dir/regfile_top"
 
-run_simulation "$SIM_BUILD_DIR/regfile_top.vcd" "$sim_bin"
 
 for seed in 1 42 2026; do
   printf '\n=== seed %s ===\n' "$seed"
-  "$sim_bin" "+verilator+seed+$seed"
+  run_simulation \
+    "$SIM_BUILD_DIR/regfile_top_seed${seed}.vcd" \
+    "$sim_bin" "+verilator+seed+$seed"
 done

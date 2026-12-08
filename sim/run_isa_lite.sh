@@ -6,6 +6,11 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 source "$SCRIPT_DIR/trace.sh"
 
+SIM_BUILD_DIR="$SCRIPT_DIR/build/riscv_lite"
+mkdir -p "$SIM_BUILD_DIR"
+
+exec > >(tee "$SIM_BUILD_DIR/run.log") 2>&1
+
 default_tests=(
   addi
   slti

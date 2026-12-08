@@ -11,6 +11,8 @@ cd "$REPO_ROOT"
 
 mkdir -p "$SIM_BUILD_DIR"
 
+exec > >(tee "$SIM_BUILD_DIR/run.log") 2>&1
+
 bash "$SCRIPT_DIR/build_hex.sh" \
   programs/asm/smoke_branch.s \
   programs/hex/smoke_branch.hex

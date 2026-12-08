@@ -3,6 +3,11 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+SIM_BUILD_DIR="$SCRIPT_DIR/build/regression"
+mkdir -p "$SIM_BUILD_DIR"
+
+exec > >(tee "$SIM_BUILD_DIR/run.log") 2>&1
+
 tests=(
   "run_control_unit.sh"
   "run_imm_ext.sh"

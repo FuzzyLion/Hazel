@@ -11,6 +11,8 @@ cd "$REPO_ROOT"
 
 mkdir -p "$SIM_BUILD_DIR"
 
+exec > >(tee "$SIM_BUILD_DIR/run.log") 2>&1
+
 bash "$SCRIPT_DIR/build_hex.sh" \
   programs/asm/smoke_instr_misaligned_trap.s \
   programs/hex/smoke_instr_misaligned_trap.hex \
