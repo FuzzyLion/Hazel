@@ -115,6 +115,8 @@ package regfile_sequence_pkg;
             end
 
             // Biased Random: Read-port Bypass
+            regfile_global_pkg::biased_boolean = 1;
+
             for (round = 0; round < 100; round++) begin
                 if (pkt.randomize() == 1) begin
                     if (pkt.mode == 0) begin
@@ -154,6 +156,8 @@ package regfile_sequence_pkg;
                     $fatal(1, "Random sequence creation failed");
                 end
             end
+
+            regfile_global_pkg::biased_boolean = 0;
 
             for (idx = 0; idx < 32; idx++) begin
                 assign_seq(1'b0, 1'b0, 5'b0,

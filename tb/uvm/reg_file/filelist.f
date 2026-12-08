@@ -1,6 +1,7 @@
 -f tb/uvm/uvm_lib.f
 rtl/core/core_types_pkg.sv
 rtl/core/datapath/reg_file.sv
+tb/uvm/reg_file/regfile_global_pkg.sv
 tb/uvm/reg_file/regfile_random.sv
 tb/uvm/reg_file/regfile_item.sv
 tb/uvm/reg_file/regfile_sequence.sv
