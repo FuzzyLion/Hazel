@@ -31,3 +31,9 @@ diagnostic = [
   "width-expand", "width-trunc", "arith-op-mismatch", "int-bool-conv",
   "unused-typedef", "case-default",
 ]
+
+# The monitor exposes these samples for waveform inspection.
+[[waivers]]
+file = "**/tb/uvm/reg_file/regfile_interface.sv"
+regex = '^\s*logic\s+\[31:0\]\s+mon_rs[12]_sample\s*;'
+diagnostic = ["unused-but-set-variable"]
