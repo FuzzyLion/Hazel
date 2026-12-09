@@ -2,8 +2,8 @@
 
 ## Time Limit
 
-Recommended: 1.5 to 2.5 weeks
-Hard limit: 3 weeks
+Recommended: 3 weeks, about 60 to 80 hours at 20 hours a week, reviewed in week 3
+Hard limit: 4 weeks, with the fourth week only as a buffer if the plan needs adjusting
 
 ## Goal
 

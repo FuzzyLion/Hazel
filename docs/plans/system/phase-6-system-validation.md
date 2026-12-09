@@ -26,6 +26,12 @@ Once the CPU, the CSR path and the minimal SoC are stable, I want a system-level
 1. Bring reproducible simulation and board tests into one regression flow.
 2. Record differences between board and simulation behavior.
 
+### Task 4: Reuse the UVM Testbench
+
+1. Use the register-file UVM testbench in `tb/uvm/reg_file/` as the template
+   for UVM tests of other modules. Each module needs its own reference model,
+   checks and coverage goals.
+
 ## Deliverables
 
 1. Standard-test pass-rate report
