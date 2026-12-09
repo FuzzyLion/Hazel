@@ -34,9 +34,9 @@ I added a read-side bypass, described under
 
 ## What the Regression Runs
 
-`sim/run_regression.sh` runs 20 entries: seven module tests, twelve smoke
-programs and one Cocotb runner. The [simulation guide](../sim/README.md) has
-the commands and output paths.
+`sim/run_regression.sh` runs 21 entries: seven module tests, twelve smoke
+programs, one Cocotb runner and one UVM runner. The
+[simulation guide](../sim/README.md) has the commands and output paths.
 
 ### Module Tests
 
@@ -139,32 +139,60 @@ flow worth it. Commands, dependencies, seed replay and output paths are in the
 
 ### UVM Regfile Checks
 
-My first UVM testbench also tests the register file, and it runs outside the
-regression. A sequence sends items through the sequencer to a driver, which
-puts them on the ports at the falling edge. A monitor samples the ports and
-sends each observation through its analysis port to a scoreboard. The
-scoreboard owns a
+My first UVM testbench also tests the register file. A sequence sends items
+through the sequencer to a driver, which
+puts them on the ports at the falling edge. The monitor writes what it sees to
+its analysis port, and two components listen there: a scoreboard that checks
+both read ports against a
 [reference model](../tb/uvm/reg_file/regfile_reference_model.sv) with the same
-split as the Cocotb one: `read` for x0 masking and the bypass, and
-`on_rising_edge` for the storage update.
+`read` and `on_rising_edge` split as the Cocotb one, and a
+[coverage subscriber](../tb/uvm/reg_file/regfile_coverage.sv) that records
+which bypass cases came up.
 
-The [sequence](../tb/uvm/reg_file/regfile_sequence.sv) has eight fixed items,
-all on x7. It starts with reset and a write in the same cycle, then a plain
-write, then reads x7 through rs1 only, rs2 only and both ports. Each of those
-three cases runs once with write enable on and once with it off. The write
-brings new data each time, so the bypassed read differs from the stored value,
-and the read after it with writes off shows that the value was stored.
+The [sequence](../tb/uvm/reg_file/regfile_sequence.sv) follows the same plan as
+the Cocotb test: the directed cases, then 100 uniform and 100 biased random
+cycles, each followed by a readback of all 32 registers. The runner repeats it
+for seeds 1, 42 and 2026, and one seed drives 374 cycles.
 
-The monitor samples 1 ns after the falling edge, when the driven inputs and the
-combinational read have settled. It hands the item to the scoreboard only after
-the next rising edge. The scoreboard compares both ports first and then calls
-`on_rising_edge`, so the expected value comes from the state before that write.
-At the end the scoreboard prints how many observations it compared, and its
-check phase calls `$fatal` if any port mismatched or nothing arrived at all.
+The monitor samples every cycle twice, 1 ns after the falling edge and 1 ns
+after the rising edge. Both samples belong to the same item, because the
+driver only changes the inputs at the next falling edge. The scoreboard first
+calls `on_rising_edge`, which only acts on the after-edge sample, and then
+compares both ports, so each sample is checked against the state at its own
+time. Its check phase calls `$fatal` on any mismatch, or if no sample arrived
+at all. I added the second sample to save readback items. It can't replace
+them all, because while the bypass is active a port reading `rd` shows the WB
+value on both sides of the edge.
 
-The Cocotb test covers much more of the register file than these eight items.
-This one is where I learn how the UVM parts fit together. Commands and output
-paths are in the [simulation guide](../sim/README.md#uvm-regfile).
+To check that this catches a real RTL bug, I turned off the rs2 bypass in
+`reg_file.sv` for one run on 2026-12-08. The scoreboard reported
+`RS2_MISMATCH` on before-edge samples, for example on x17, where it expected
+the WB value and got the old register value. The after-edge sample right after
+it already read the new value from storage, so an after-edge check alone would
+have missed this one. The run ended in `$fatal`, and after I restored the RTL
+it passed again.
+
+The coverage subscriber takes before-edge samples with reset off, write enable
+on and `rd` not x0, and sorts them into four cases: no port reads `rd`, only
+rs1, only rs2, or both. It works the case out from the addresses the monitor
+saw. Reusing the mode the biased loop picked would only repeat what the
+sequence already prints, which was the limit of the Cocotb version. All three
+seeds report 100%, which only means each case came up at least once.
+
+The runner also builds with Verilator's `--coverage`, and a
+[report script](../sim/uvm_coverage_analysis.sh) keeps the points in
+`reg_file.sv`. Every seed reaches line 2/2, branch 12/12, expression 7/7 and
+toggle 228/228. The 228 toggle points are only the ports, 114 bits in both
+directions. Verilator puts none on the 32×32 register array.
+
+Coverage didn't work the way I first expected. UVM doesn't read the design and
+tell me which cases I forgot. My bins only count cases I thought of. Code
+coverage helps from the other side, since a point that never gets hit hints at
+a missing case, but it is coarse too. Branch coverage marks the write
+condition as false without saying whether write enable was off or `rd` was x0,
+and only the expression report splits the two. Neither kind says whether a
+value was right. That is still the scoreboard's job. Commands and output paths
+are in the [simulation guide](../sim/README.md#uvm-regfile).
 
 ### Stage Hierarchy and Observation Paths
 
@@ -295,6 +323,8 @@ The last runs I recorded:
 | 2026-11-21 | The 19 default ISA-lite tests | All passed |
 | 2026-11-26 | The full regression after upgrading Verilator from 5.046 to 5.054 and deleting `sim/build` | All passed |
 | 2026-11-30 | The UVM regfile test with the eight-item sequence, on Verilator 5.054 | Passed, with 8 observations, 16 port checks, 0 UVM errors and 0 fatals |
+| 2026-12-09 | The UVM regfile test with seeds 1, 42 and 2026 on Verilator 5.054, then the coverage report script, first on my Linux laptop with z3 4.13.3 and again on my Mac after installing z3 5.5.0 | Passed on both. Each seed had 748 observations, 1496 port checks, 0 UVM errors and fatals and 100% bypass coverage, and `reg_file.sv` reached line 2/2, branch 12/12, expression 7/7 and toggle 228/228 |
+| 2026-12-09 | The full regression on my Mac with Verilator 5.054 and the UVM regfile test added to it: seven module tests, the Cocotb and UVM regfile tests and twelve smoke programs | All 21 runners passed. Cocotb passed for seeds 1, 42 and 2026, and each UVM seed had 748 observations, 1496 port checks and 0 UVM errors and fatals |
 
 ## Known Gaps
 
@@ -314,7 +344,8 @@ The last runs I recorded:
 - There is no periodic timer test, since software can't read `mtime` yet.
 - The Cocotb test only covers the register file through its ports. Its three
   seeds with 200 random cycles each are only a sample of the input space.
-- The UVM test only sends eight fixed items to x7. It has no random stimulus
-  and no functional coverage.
+- The UVM test only covers the register file. Its four coverage bins are all
+  for the read bypass, so x0, disabled writes and reset only have directed
+  cases.
 - The check after the stage split reran the existing tests through the new
   hierarchy. It isn't a formal equivalence check.

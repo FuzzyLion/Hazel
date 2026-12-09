@@ -7,14 +7,15 @@ What each test checks is in [verification](../docs/verification.md).
 ## Common Commands
 
 ```bash
-bash sim/run_regression.sh      # module tests, smoke programs and the Cocotb runner
-bash sim/run_reg_file_uvm.sh    # the UVM register-file test, outside the regression
+bash sim/run_regression.sh      # module tests, smoke programs, Cocotb and UVM runners
+bash sim/run_reg_file_uvm.sh    # only the UVM register-file test
 bash sim/run_isa_lite.sh        # the 19 default rv32ui tests
 bash sim/run_isa_lite.sh ori    # one rv32ui test
 ```
 
-The regression needs the [Cocotb environment](#cocotb-regfile) active, and it
-stops at the first runner that fails.
+The regression needs the [Cocotb environment](#cocotb-regfile) active, plus
+the [UVM sources and z3](#uvm-regfile), and it stops at the first runner that
+fails.
 
 Each runner keeps its Verilator build in `sim/build/<test>/obj_dir/` and
 reuses it on the next run. After creating its build directory, it also sends
@@ -53,10 +54,10 @@ rm -rf sim/build
 | `run_pc_target_gen.sh`, `run_hazard_unit.sh` | Redirect and hazard-control module tests |
 | `run_reg_file.sh`, `run_data_mem.sh` | Storage module tests |
 | `run_reg_file_cocotb.sh` | The Cocotb register-file test, once per stimulus seed |
-| `run_reg_file_uvm.sh` | The UVM register-file test |
+| `run_reg_file_uvm.sh`, `uvm_coverage_analysis.sh` | The UVM register-file test and its coverage reports |
 | `run_basic_smoke.sh`, `run_smoke_*.sh` | Smoke programs on the whole core |
 | `run_isa_lite.sh` | The selected upstream `rv32ui` tests |
-| `run_regression.sh` | Everything above except the UVM test and ISA-lite |
+| `run_regression.sh` | Everything above except ISA-lite and the coverage report |
 
 Integrated processor tests compile the RTL through
 [`rtl/filelist.f`](../rtl/filelist.f), whose paths start at the repository
@@ -102,8 +103,12 @@ RTL copy, run `make -C tb/cocotb/reg_file clean` after switching back.
 ## UVM Regfile
 
 Besides Verilator, this test needs the Accellera UVM 2020.3.1 sources in
-`tools/`, set up as in [tools/README](../tools/README.md#uvm). I run it with
-Verilator 5.054.
+`tools/`, set up as in [tools/README](../tools/README.md#uvm), and an SMT
+solver for the random constraints. Verilator calls `z3 --in` unless
+`VERILATOR_SOLVER` names another one. Before I installed z3 on my Mac with
+`brew install z3`, the first `randomize()` failed and the sequence stopped
+with `$fatal` right after the directed part. I run it with Verilator 5.054,
+with z3 4.13.3 on my Linux laptop and z3 5.5.0 on my Mac.
 
 ```bash
 bash sim/run_reg_file_uvm.sh
@@ -121,6 +126,27 @@ seed, keep just that value in the script's `for seed in ...` list.
 
 Every run prints two UVM warnings, `NO_DPI_USED` and `NO_VISIT_CHECK`. Both
 come from loading UVM with `UVM_NO_DPI`, and neither affects the checks.
+
+The build always has `--coverage` on, and each seed writes
+`sim/build/reg_file_uvm/coverage_seed<seed>.dat`. After a run, the report
+script turns them into reports:
+
+```bash
+bash sim/uvm_coverage_analysis.sh
+```
+
+It needs `verilator_coverage`, which comes with Verilator, and stops if a
+seed's file is missing or empty. For each seed it keeps only the points in
+`reg_file.sv` and writes `sim/build/reg_file_uvm/report_seed<seed>/`. In
+there, `summary.txt` covers every coverage type, and `branch/`, `expr/`,
+`line/` and `toggle/` hold annotated copies of `reg_file.sv`. The register
+file has no state machine, so `fsm_state` and `fsm_arc` show 0/0. The bypass
+covergroup is left out. Its result is the `Bypass functional coverage` line at
+the end of each seed in `run.log`.
+
+The script always reads all three seeds. After replaying only one, the other
+two files come from an earlier run and get reported anyway, so rerun all three
+before comparing reports.
 
 ## Waveforms
 

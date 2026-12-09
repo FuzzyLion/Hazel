@@ -37,30 +37,30 @@ the older instructions in MEM and WB finish and flushes the rest.
 
 ## Running the Tests
 
-`sim/run_regression.sh` runs seven module tests, twelve smoke programs and a
-[Cocotb test for the register file](docs/verification.md#cocotb-regfile-checks)
-that I wrote to learn Cocotb. Module tests drive one block at a time, so a
-failure points at one signal. Smoke programs run through the whole pipeline
-and catch problems between instructions, like the
-[register-file bypass bug](docs/verification.md#two-levels-of-tests).
+`sim/run_regression.sh` runs seven module tests, twelve smoke programs and two
+register-file tests. Module tests drive one block at a time, so a failure
+points at one signal. Smoke programs run through the whole pipeline and catch
+problems between instructions, like the
+[register-file bypass bug](docs/verification.md#two-levels-of-tests). The
+register-file tests are where I learned
+[Cocotb](docs/verification.md#cocotb-regfile-checks) and
+[UVM](docs/verification.md#uvm-regfile-checks), and the UVM one also collects
+functional and code coverage.
 
 `sim/run_isa_lite.sh` runs 19 of the upstream `rv32ui` tests. Their official
 environment needs more privileged support than my core has, so I replaced it
 with a small one that reports pass or fail in `x31`.
 
-I'm also learning UVM on the register file.
-[That test](docs/verification.md#uvm-regfile-checks) has its own runner and
-isn't part of the regression.
-
 You need Verilator, a C++ compiler and a RISC-V GNU toolchain with
 `riscv64-elf-*` commands. The Cocotb test also needs
 [Cocotb 2.x in an active Python environment](sim/README.md#cocotb-regfile), the
-UVM test needs the [Accellera UVM sources](tools/README.md#uvm), and ISA-lite
-needs a [riscv-tests checkout](tools/README.md#riscv-tests).
+UVM test needs the [Accellera UVM sources](tools/README.md#uvm) and
+[z3](sim/README.md#uvm-regfile), and ISA-lite needs a
+[riscv-tests checkout](tools/README.md#riscv-tests).
 
 ```bash
-bash sim/run_regression.sh          # module, smoke and Cocotb tests
-bash sim/run_reg_file_uvm.sh        # the UVM register-file test
+bash sim/run_regression.sh          # module, smoke, Cocotb and UVM tests
+bash sim/run_reg_file_uvm.sh        # only the UVM register-file test
 bash sim/run_isa_lite.sh            # the selected rv32ui tests
 bash sim/run_isa_lite.sh ori        # one rv32ui test
 TRACE=1 bash sim/run_data_mem.sh    # one module test, with a VCD for GTKWave
