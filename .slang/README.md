@@ -27,9 +27,9 @@ Slang, the VS Code Verilator linter and the UVM runner all read the
 [`uvm_lib.f`](../tb/uvm/uvm_lib.f), which defines `UVM_NO_DPI`, adds the UVM
 include path and loads `uvm_pkg`. I keep RegFile files out of that list, so a
 later UVM testbench can load it too. The RegFile list then adds
-`core_types_pkg`, `reg_file.sv`, `regfile_pkg` and the testbench sources in
-dependency order. The sequence, driver and test each
-declare their class in a package so Slang can resolve imports across files.
+`core_types_pkg`, `reg_file.sv` and the testbench sources in dependency order.
+Each testbench class sits in its own package so Slang can resolve imports
+across files.
 The Verilator extension appends the open file to this list.
 
 `server.json` indexes only the top of the UVM
@@ -50,8 +50,19 @@ Accellera sources, since I don't edit upstream code. A second rule covers the
 field and utils macros in `tb/uvm/`, whose expansion triggers warnings such as
 unused typedefs and missing case defaults. It matches only the macro lines, so
 my own code is still checked. For the same reason, `regfile_item.sv` turns
-Verilator's width warnings off only around the field macros. After changing a
-waiver, run **Verilog: Restart slang-server** and **Verilog: Rerun lint tool**.
+Verilator's width warnings off only around the field macros. A third rule
+covers `mon_rs1_sample` and `mon_rs2_sample` in the RegFile interface, which
+the monitor writes only for the waveform.
+
+Verilator also reports `reset`, `we`, `rd`, `wdata`, `rs1` and `rs2` in the
+interface as undriven, because the driver writes them through the virtual
+interface. [`.vscode/regfile_lint.vlt`](../.vscode/regfile_lint.vlt) turns
+`UNDRIVEN` off for those six signals only. Each tool reads only its own file.
+I found that out when I edited the `.vlt` file for a Slang warning and nothing
+changed. Upper-case names like `UNDRIVEN` are Verilator rules and go in the
+`.vlt` file. Lower-case names like `unused-but-set-variable` come from Slang
+and go in `uvm_warnings.toml`. After changing a waiver, run
+**Verilog: Restart slang-server** and **Verilog: Rerun lint tool**.
 
 ## Recorded Local Editor Setup
 

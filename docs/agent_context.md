@@ -48,7 +48,7 @@ lightweight RTOS integration; the target board is NEXYS Artix-7.
 | `rtl/peripherals/` | Machine timer |
 | `rtl/soc/` | Top-level wrapper, MMIO decoder, system address map |
 | `rtl/filelist.f` | Integrated RTL compilation list; packages precede their users |
-| `tb/` | Directed module and processor testbenches; the Cocotb register-file test in `tb/cocotb/reg_file/` |
+| `tb/` | Directed module and processor testbenches; the Cocotb and UVM register-file tests in `tb/cocotb/reg_file/` and `tb/uvm/reg_file/` |
 | `programs/` | Local assembly sources in `asm/`; instruction images in `hex/` |
 | `sim/` | Test and build runners; generated output in ignored `sim/build/` |
 | `software/` | Linker script, minimal trap runtime, ISA-lite environment, build scripts |
