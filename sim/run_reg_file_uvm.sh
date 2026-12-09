@@ -15,7 +15,7 @@ exec > >(tee "$SIM_BUILD_DIR/run.log") 2>&1
 
 uvm_src="$PWD/tools/uvm-core-2020.3.1/src"
 
-run_verilator --binary --timing --coverage-user -j 8 -Wno-fatal \
+run_verilator --binary --timing --coverage -j 8 -Wno-fatal \
   -Wno-DECLFILENAME -Wno-TIMESCALEMOD -Wno-UNUSEDSIGNAL -Wno-UNUSEDPARAM \
   --timescale-override 1ns/1ps \
   --top-module regfile_top \
@@ -30,5 +30,6 @@ for seed in 1 42 2026; do
   printf '\n=== seed %s ===\n' "$seed"
   run_simulation \
     "$SIM_BUILD_DIR/regfile_top_seed${seed}.vcd" \
-    "$sim_bin" "+verilator+seed+$seed"
+    "$sim_bin" "+verilator+seed+$seed" \
+    "+verilator+coverage+file+$SIM_BUILD_DIR/coverage_seed${seed}.dat"
 done
