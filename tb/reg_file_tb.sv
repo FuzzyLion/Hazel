@@ -227,8 +227,8 @@ module reg_file_tb
         WB_mux_result = 32'd30;
         #1;
 
-        check_write_value("Bypass-disable value rs1", int'(rs1_idx_rf), 32'd30,rs1_val_D);
-        check_write_value("Bypass-disable value rs2", int'(rs2_idx_rf), 32'd30,rs2_val_D);
+        check_write_value("Bypass value rs1", int'(rs1_idx_rf), 32'd30,rs1_val_D);
+        check_write_value("Bypass value rs2", int'(rs2_idx_rf), 32'd30,rs2_val_D);
     endtask 
 
     task automatic test_x0();

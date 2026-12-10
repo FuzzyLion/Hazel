@@ -194,6 +194,17 @@ and only the expression report splits the two. Neither kind says whether a
 value was right. That is still the scoreboard's job. Commands and output paths
 are in the [simulation guide](../sim/README.md#uvm-regfile).
 
+### One Register File, Three Testbenches
+
+I tested the same register file three ways, so the differences come from the
+testbench. In the SystemVerilog testbench, one task sets the inputs, waits on
+the clock and checks against a fixed value. The Cocotb test does the same in
+Python, and the random part was easier for me to write with a Python model. In
+UVM, the sequence only sends inputs, and the scoreboard gets the expected
+values from a reference model. That takes 13 files instead of one, but when I
+added the biased random inputs, I only had to change two of them. I still use
+plain SystemVerilog for directed module tests.
+
 ### Stage Hierarchy and Observation Paths
 
 Processor testbenches instantiate `top` as `dut`, and `top` instantiates
