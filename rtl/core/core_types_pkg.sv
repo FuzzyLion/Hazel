@@ -212,6 +212,7 @@ package core_types_pkg;
 
     typedef struct packed {
         logic valid;
+        logic imem_error;
         logic [WORD_WIDTH - 1:0] pc;
         logic [WORD_WIDTH - 1:0] instr;
         logic [WORD_WIDTH - 1:0] pc_plus4;

@@ -2,12 +2,15 @@
 
 module core
     import core_types_pkg::*;
-#(
-    parameter string IMEM_INIT_FILE = ""
-)
 (
     input logic clk,
     input logic reset,
+
+    input logic [WORD_WIDTH - 1:0] imem_rdata,
+    input logic imem_error,
+    
+    output logic [WORD_WIDTH - 1:0] imem_addr,
+    output logic imem_en,
 
     output logic [WORD_WIDTH - 1:0] observation_wb_data,
     output logic observation_wb_rf_write,
@@ -43,9 +46,7 @@ module core
     mem_wb_data_t data_W_memwb;
 
     // Stage modules own their combinational logic and outgoing pipeline register.
-    if_stage #(
-        .IMEM_INIT_FILE(IMEM_INIT_FILE)
-    ) if_stage1 (
+    if_stage if_stage1 (
         .clk(clk),
         .reset(reset),
         .stall_F(hazard_stallflush_ctrl.stall_F),
@@ -56,6 +57,10 @@ module core
         .pc_target_in(pc_target_in),
         .mtvec_reg(mtvec_reg),
         .mepc_reg(mepc_reg),
+        .imem_rdata(imem_rdata),
+        .imem_error(imem_error),
+        .imem_addr(imem_addr),
+        .imem_en(imem_en),
         .data_D_ifid(data_D_ifid)
     );
 

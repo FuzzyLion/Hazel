@@ -2,9 +2,6 @@
 
 module if_stage
     import core_types_pkg::*;
-#(
-    parameter string IMEM_INIT_FILE = ""
-)
 (
     input logic clk,
     input logic reset,
@@ -16,6 +13,10 @@ module if_stage
     input logic [WORD_WIDTH - 1:0] pc_target_in,
     input logic [WORD_WIDTH - 1:0] mtvec_reg,
     input logic [WORD_WIDTH - 1:0] mepc_reg,
+    input logic [WORD_WIDTH - 1:0] imem_rdata,
+    input logic imem_error,
+    output logic [WORD_WIDTH - 1:0] imem_addr,
+    output logic imem_en,
     output if_id_data_t data_D_ifid
 );
 
@@ -23,13 +24,16 @@ module if_stage
     logic [WORD_WIDTH - 1:0] pc_pre_out;
     logic [WORD_WIDTH - 1:0] pc_F_out;
     logic [WORD_WIDTH - 1:0] pc_plus4_F_out;
-    logic [WORD_WIDTH - 1:0] instr_F_out;
     if_id_data_t data_F_ifid;
+
+    assign imem_en = reset || !stall_F;
+    assign imem_addr = reset ? 32'h0000_0000 : pc_pre_out;
 
     assign data_F_ifid = '{
         valid: 1'b1,
+        imem_error: imem_error,
         pc: pc_F_out,
-        instr: instr_F_out,
+        instr: imem_rdata,
         pc_plus4: pc_plus4_F_out
     };
 
@@ -57,14 +61,6 @@ module if_stage
     pc_plus4_adder pc_plus4_adder1 (
         .pc_F(pc_F_out),
         .pc_plus4_F(pc_plus4_F_out)
-    );
-
-    // Instruction Memory
-    instr_mem #(
-        .INIT_FILE(IMEM_INIT_FILE)
-    ) instr_mem1 (
-        .pc_F(pc_F_out),
-        .instr_F(instr_F_out)
     );
 
     // IF_ID Pipeline Register
