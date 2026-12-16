@@ -3,6 +3,7 @@ module EX_MEM
 (
     input logic clk,
     input logic reset,
+    input logic stall_M,
 
     input ex_mem_control_t ctrl_next_E,
     
@@ -29,7 +30,7 @@ module EX_MEM
 
             data_M <= '0;
         end
-        else begin
+        else if (!stall_M) begin
             ctrl_M <= ctrl_next_E;
 
             ctrl_M.rf_write <= data_E.valid && ctrl_next_E.rf_write;

@@ -27,6 +27,8 @@ module hazard_unit
     input logic trap_flush_D,
     input logic trap_flush_E,
 
+    input logic mem_wait,
+
     output hazard_forward_t hazard_forward_ctrl,
     output hazard_stallflush_t hazard_stallflush_ctrl
 ); 
@@ -44,8 +46,11 @@ module hazard_unit
     localparam hazard_stallflush_t HAZARD_STALLFLUSH_NOP = '{
         stall_F: '0,
         stall_D: '0,
+        stall_E: '0,
+        stall_M: '0,
         flush_D: '0,
-        flush_E: '0
+        flush_E: '0,
+        flush_W: '0
     };
 
     always_comb begin
@@ -103,7 +108,17 @@ module hazard_unit
 
         redirect = (pc_src_E == PC_TARGET) || (pc_src_E == PC_MRET);
 
-        if (trap_flush_D && trap_flush_E) begin
+        // Memory Wait
+        if (mem_wait) begin
+            hazard_stallflush_ctrl.stall_F = 1'b1;
+            hazard_stallflush_ctrl.stall_D = 1'b1;
+            hazard_stallflush_ctrl.stall_E = 1'b1;
+            hazard_stallflush_ctrl.stall_M = 1'b1;
+            hazard_stallflush_ctrl.flush_W = 1'b1;
+        end
+        // Trap & Exception
+        // flush_M has already in the pipeline reg
+        else if (trap_flush_D && trap_flush_E) begin
             hazard_stallflush_ctrl.flush_D = 1'b1;
             hazard_stallflush_ctrl.flush_E = 1'b1;
         end

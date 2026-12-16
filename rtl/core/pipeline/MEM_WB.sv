@@ -3,6 +3,7 @@ module MEM_WB
 (
     input logic clk,
     input logic reset,
+    input logic flush_W,
 
     input mem_wb_control_t ctrl_next_M,
 
@@ -19,7 +20,7 @@ module MEM_WB
     };
 
     always_ff @(posedge clk) begin
-        if (reset) begin
+        if (reset || flush_W) begin
             ctrl_W <= CTRL_NOP;
 
             data_W <= '0;

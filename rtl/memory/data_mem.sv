@@ -14,14 +14,14 @@ module data_mem
 
     input logic data_mem_write,
 
-    input logic [WORD_WIDTH - 1:0] alu_result_M,
-    input logic [WORD_WIDTH - 1:0] store_wdata_M,
+    input logic [WORD_WIDTH - 1:0] dmem_req_addr,
+    input logic [WORD_WIDTH - 1:0] dmem_req_wdata,
 
-    input logic [3:0] store_wstrb_M,
+    input logic [3:0] dmem_req_wstrb,
 
-    output logic [WORD_WIDTH - 1:0] mem_rdata_M,
+    output logic [WORD_WIDTH - 1:0] dmem_rsp_rdata
     // 8 bits word index into data memory
-    output logic [MEM_ADDR_WIDTH - 1:0] word_idx
+    // output logic [MEM_ADDR_WIDTH - 1:0] word_idx
 );
 
     /* 
@@ -34,6 +34,7 @@ module data_mem
     byte address 1020..1023 -> mem[255]
     */
     logic [WORD_WIDTH - 1:0] mem [0:MEM_WORDS - 1]; // 256 entries, each entry stores one 32-bit word
+    logic [MEM_ADDR_WIDTH - 1:0] word_idx;
 
     initial begin
         /*
@@ -63,9 +64,12 @@ module data_mem
     For MEM_WORDS = 256, MEM_ADDR_WIDTH = 8, so word_idx uses alu_result_M[9:2].
     */
 
-    assign word_idx = alu_result_M[MEM_ADDR_WIDTH + 1:2]; 
-    assign mem_rdata_M = mem[word_idx];
+    assign word_idx = dmem_req_addr[MEM_ADDR_WIDTH + 1:2]; 
     // Combinational read from the selected memory word
+
+    always_ff @(posedge clk) begin
+        dmem_rsp_rdata <= mem[word_idx];
+    end
 
     always @(posedge clk) begin // Synchronous write
     // always_ff stipulate the inner variables can only be write in this section
@@ -73,17 +77,17 @@ module data_mem
         if (data_mem_write) begin
             
             // When the specific byte lanes are enable, update the pointed bytes
-            if (store_wstrb_M[0]) begin
-                mem[word_idx][7:0] <= store_wdata_M[7:0];
+            if (dmem_req_wstrb[0]) begin
+                mem[word_idx][7:0] <= dmem_req_wdata[7:0];
             end
-            if (store_wstrb_M[1]) begin
-                mem[word_idx][15:8] <= store_wdata_M[15:8];
+            if (dmem_req_wstrb[1]) begin
+                mem[word_idx][15:8] <= dmem_req_wdata[15:8];
             end
-            if (store_wstrb_M[2]) begin
-                mem[word_idx][23:16] <= store_wdata_M[23:16];
+            if (dmem_req_wstrb[2]) begin
+                mem[word_idx][23:16] <= dmem_req_wdata[23:16];
             end
-            if (store_wstrb_M[3]) begin
-                mem[word_idx][31:24] <= store_wdata_M[31:24];
+            if (dmem_req_wstrb[3]) begin
+                mem[word_idx][31:24] <= dmem_req_wdata[31:24];
             end
 
         end

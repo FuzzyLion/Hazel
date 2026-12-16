@@ -5,6 +5,10 @@ module ex_stage
 (
     input logic clk,
     input logic reset,
+    input logic mem_wait,
+    input logic stall_M,
+    output logic [WORD_WIDTH - 1:0] forwarded_rs1_E,
+    output logic [WORD_WIDTH - 1:0] forwarded_rs2_E,
     input hazard_forward_t hazard_forward_ctrl,
     input control_bundle_t ctrl_E,
     input id_ex_data_t data_E_idex,
@@ -24,6 +28,7 @@ module ex_stage
 
     // Internal stage signals.
     logic trap_flush_M;
+    logic ex_fire;
     ex_mem_control_t ctrl_next_E;
     logic [WORD_WIDTH - 1:0] alu_src_AE_out;
     logic [WORD_WIDTH - 1:0] write_data_E_out;
@@ -52,6 +57,10 @@ module ex_stage
         store_type: ctrl_E.store_type
     };
 
+    // Defer trap entry, CSR writes and mret until the older access completes.
+    assign ex_fire = data_E_idex.valid && !mem_wait;
+    assign forwarded_rs1_E = alu_src_AE_out;
+    assign forwarded_rs2_E = write_data_E_out;
     assign csr_en_E = ctrl_E.csr_en;
 
     assign data_E_exmem = '{
@@ -125,7 +134,7 @@ module ex_stage
 
     // Trap Control
     trap_ctrl trap_ctrl1 (
-        .valid_E(data_E_idex.valid),
+        .valid_E(ex_fire),
         .instr_E(data_E_idex.instr),
         .pc_E(data_E_idex.pc),
         .pc_target_E(pc_target_in),
@@ -151,7 +160,7 @@ module ex_stage
     csr_file csr_file1 (
         .clk(clk),
         .reset(reset),
-        .valid_E(data_E_idex.valid),
+        .valid_E(ex_fire),
         .csr_en_E(csr_en_E),
         .mret_en_E(ctrl_E.mret_en),
         .timer_irq(timer_irq),
@@ -177,6 +186,7 @@ module ex_stage
     EX_MEM EX_MEM1 (
         .clk(clk),
         .reset(reset),
+        .stall_M(stall_M),
         .ctrl_next_E(ctrl_next_E),
         .data_E(data_E_exmem),
         .trap_flush_M(trap_flush_M),

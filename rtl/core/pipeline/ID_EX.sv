@@ -3,6 +3,9 @@ module ID_EX
 (
     input logic clk,
     input logic reset,
+    input logic stall_E,
+    input logic [WORD_WIDTH - 1:0] forwarded_rs1_E,
+    input logic [WORD_WIDTH - 1:0] forwarded_rs2_E,
     input logic flush_E,
 
     input control_bundle_t ctrl_D,
@@ -36,6 +39,12 @@ module ID_EX
             ctrl_E <= CTRL_NOP;
 
             data_E <= '0;
+            trap_event_illegal_instr_E <= TRAP_EVENT_NONE;
+        end
+        else if (stall_E) begin
+            // Preserve forwarded values before the older WB instruction retires.
+            data_E.rs1_val <= forwarded_rs1_E;
+            data_E.rs2_val <= forwarded_rs2_E;
         end
         else begin
             ctrl_E <= ctrl_D;

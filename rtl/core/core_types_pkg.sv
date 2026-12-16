@@ -220,6 +220,7 @@ package core_types_pkg;
 
     typedef struct packed {
         logic valid;
+        logic imem_error;
         logic [WORD_WIDTH - 1:0] pc;
         logic [WORD_WIDTH - 1:0] instr;
         logic [WORD_WIDTH - 1:0] pc_plus4;
@@ -258,8 +259,11 @@ package core_types_pkg;
     typedef struct packed {
         logic stall_F;
         logic stall_D;
+        logic stall_E;
+        logic stall_M;
         logic flush_D;
         logic flush_E;
+        logic flush_W;
     } hazard_stallflush_t;
 
 endpackage

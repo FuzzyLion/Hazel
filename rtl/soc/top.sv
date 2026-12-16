@@ -6,15 +6,15 @@ module top
     parameter string IMEM_INIT_FILE = ""
 ) (
     input logic clk,
-    input logic reset,
+    input logic reset
 
-    output logic [WORD_WIDTH - 1:0] observation_wb_data,
-    output logic observation_wb_rf_write,
-    output logic [ADDR_WIDTH - 1:0] observation_wb_rd_idx,
-    output logic [WORD_WIDTH - 1:0] observation_store_data,
-    output logic observation_data_mem,
-    output logic [MEM_ADDR_WIDTH - 1:0] observation_idx_mem,
-    output logic [3:0] observation_store_wstrb
+    //  logic [WORD_WIDTH - 1:0] observation_wb_data,
+    //  logic observation_wb_rf_write,
+    //  logic [ADDR_WIDTH - 1:0] observation_wb_rd_idx,
+    //  logic [WORD_WIDTH - 1:0] observation_store_data,
+    //  logic observation_data_mem,
+    //  logic [MEM_ADDR_WIDTH - 1:0] observation_idx_mem,
+    //  logic [3:0] observation_store_wstrb
 );
 
     // Strike a label!
@@ -23,21 +23,57 @@ module top
     logic [WORD_WIDTH - 1:0] imem_rdata;
     logic imem_error;
 
+    logic [WORD_WIDTH - 1:0] mtimecmp_wdata_M;
+    logic mtimecmp_high_we;
+    logic mtimecmp_low_we;
+    logic data_mem_write;
+
+    logic timer_irq;
+    logic dmem_req_ready;
+    logic [WORD_WIDTH - 1:0] dmem_rsp_rdata;
+    logic dmem_rsp_valid;
+    logic dmem_rsp_error; // ?
+
+    logic [WORD_WIDTH - 1:0] dmem_req_addr;
+    logic [WORD_WIDTH - 1:0] dmem_req_wdata;
+    logic [3:0] dmem_req_wstrb;
+    logic dmem_req_valid;
+    logic dmem_req_write;
+
+    always_ff @(posedge clk) begin
+        if (reset) 
+            dmem_rsp_valid <= 1'b0;
+        else 
+            dmem_rsp_valid <= dmem_req_valid;
+    end
+    assign dmem_req_ready = 1'b1;
+    assign dmem_rsp_error = 1'b0;
+
     core core_processor (
         .clk(clk),
         .reset(reset),
         .imem_rdata(imem_rdata),
         .imem_error(imem_error),
+        .timer_irq(timer_irq),
+        .dmem_req_ready(dmem_req_ready),
+        .dmem_rsp_rdata(dmem_rsp_rdata),
+        .dmem_rsp_valid(dmem_rsp_valid),
+        .dmem_rsp_error(dmem_rsp_error),
         .imem_addr(imem_addr),
         .imem_en(imem_en),
+        .dmem_req_addr(dmem_req_addr),
+        .dmem_req_wdata(dmem_req_wdata),
+        .dmem_req_wstrb(dmem_req_wstrb),
+        .dmem_req_valid(dmem_req_valid),
+        .dmem_req_write(dmem_req_write)
         // Observation Signals in Vivado
-        .observation_wb_data(observation_wb_data),
-        .observation_wb_rf_write(observation_wb_rf_write),
-        .observation_wb_rd_idx(observation_wb_rd_idx),
-        .observation_store_data(observation_store_data),
-        .observation_data_mem(observation_data_mem),
-        .observation_idx_mem(observation_idx_mem),
-        .observation_store_wstrb(observation_store_wstrb)
+        // .observation_wb_data(observation_wb_data),
+        // .observation_wb_rf_write(observation_wb_rf_write),
+        // .observation_wb_rd_idx(observation_wb_rd_idx),
+        // .observation_store_data(observation_store_data),
+        // .observation_data_mem(observation_data_mem),
+        // .observation_idx_mem(observation_idx_mem)
+        // .observation_store_wstrb(observation_store_wstrb)
     );
 
     //------------------------------Peripheral Components-----------------------------------
@@ -51,6 +87,40 @@ module top
         .imem_en(imem_en),
         .imem_rdata(imem_rdata),
         .imem_error(imem_error)
+    );
+
+    // Machine Timer MMIO Decode
+    mmio_decoder mmio_decoder1 (
+        .mem_write_M(dmem_req_valid && dmem_req_ready && dmem_req_write),
+        .dmem_req_addr(dmem_req_addr),
+        .store_wdata_M(dmem_req_wdata),
+        .store_wstrb_M(dmem_req_wstrb),
+        .mtimecmp_wdata_M(mtimecmp_wdata_M),
+        .mtimecmp_high_we(mtimecmp_high_we),
+        .mtimecmp_low_we(mtimecmp_low_we),
+        .data_mem_write(data_mem_write)
+    );
+
+    // Machine Timer
+    machine_timer machine_timer1 (
+        .clk(clk),
+        .reset(reset),
+        .mtimecmp_low_we(mtimecmp_low_we),
+        .mtimecmp_high_we(mtimecmp_high_we),
+        .mtimecmp_wdata(mtimecmp_wdata_M),
+        .timer_irq(timer_irq)
+    );
+
+    // Data Memory
+    data_mem data_mem1 (
+        .clk(clk),
+        .data_mem_write(data_mem_write),
+        .dmem_req_addr(dmem_req_addr),
+        .dmem_req_wdata(dmem_req_wdata),
+        .dmem_req_wstrb(dmem_req_wstrb),
+        .dmem_rsp_rdata(dmem_rsp_rdata)
+        // Observation Signals in Vivado
+        // .word_idx(observation_idx_mem)
     );
     
 endmodule

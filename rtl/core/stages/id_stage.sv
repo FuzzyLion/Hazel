@@ -5,6 +5,9 @@ module id_stage
 (
     input logic clk,
     input logic reset,
+    input logic stall_E,
+    input logic [WORD_WIDTH - 1:0] forwarded_rs1_E,
+    input logic [WORD_WIDTH - 1:0] forwarded_rs2_E,
     input logic flush_E,
     input if_id_data_t data_D_ifid,
     input logic rf_write_W,
@@ -15,11 +18,11 @@ module id_stage
     output id_ex_data_t data_D_idex,
     output id_ex_data_t data_E_idex,
     output control_bundle_t ctrl_E,
-    output trap_event_e trap_event_illegal_instr_E,
+    output trap_event_e trap_event_illegal_instr_E
 
-    output logic [WORD_WIDTH - 1:0] observation_wb_data,
-    output logic observation_wb_rf_write,
-    output logic [ADDR_WIDTH - 1:0] observation_wb_rd_idx
+    // output logic [WORD_WIDTH - 1:0] observation_wb_data,
+    // output logic observation_wb_rf_write,
+    // output logic [ADDR_WIDTH - 1:0] observation_wb_rd_idx
 );
 
     // Internal stage signals.
@@ -33,12 +36,13 @@ module id_stage
     logic [ADDR_WIDTH - 1:0] rs2_idx_D_out;
     logic [ADDR_WIDTH - 1:0] rd_idx_D_out;
 
-    assign observation_wb_data = result_W_out;
-    assign observation_wb_rf_write = rf_write_W;
-    assign observation_wb_rd_idx = rd_idx_W;
+    // assign observation_wb_data = result_W_out;
+    // assign observation_wb_rf_write = rf_write_W;
+    // assign observation_wb_rd_idx = rd_idx_W;
 
     assign data_D_idex = '{
         valid: data_D_ifid.valid,
+        imem_error: data_D_ifid.imem_error,
         pc: data_D_ifid.pc,
         instr: data_D_ifid.instr,
         pc_plus4: data_D_ifid.pc_plus4,
@@ -92,6 +96,9 @@ module id_stage
     ID_EX ID_EX1 (
         .clk(clk),
         .reset(reset),
+        .forwarded_rs1_E(forwarded_rs1_E),
+        .forwarded_rs2_E(forwarded_rs2_E),
+        .stall_E(stall_E),
         .flush_E(flush_E),
         .ctrl_D(ctrl_D),
         .ctrl_E(ctrl_E),

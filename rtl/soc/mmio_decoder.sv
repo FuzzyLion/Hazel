@@ -4,7 +4,7 @@ module mmio_decoder
 (
     input logic mem_write_M,
 
-    input logic [WORD_WIDTH - 1:0] alu_result_M,
+    input logic [WORD_WIDTH - 1:0] dmem_req_addr,
     input logic [WORD_WIDTH - 1:0] store_wdata_M,
     input logic [3:0] store_wstrb_M,
 
@@ -22,8 +22,8 @@ module mmio_decoder
     assign mtimecmp_wdata_M = store_wdata_M;
 
     // Whether it's a mtimecmp_we control
-    assign is_mtimecmp_high = (alu_result_M == MTIMECMP_HIGH_ADDR);
-    assign is_mtimecmp_low = (alu_result_M == MTIMECMP_LOW_ADDR);
+    assign is_mtimecmp_high = (dmem_req_addr == MTIMECMP_HIGH_ADDR);
+    assign is_mtimecmp_low = (dmem_req_addr == MTIMECMP_LOW_ADDR);
 
     // mtimecmp_we judgment
     // Restrict only aligned SW can write mtimecmp - (store_wstrb_M = 4'b1111)
