@@ -7,27 +7,11 @@ module core_smoke_timer_interrupt_tb
     logic clk;
     logic reset;
 
-    // Observation outputs exposed by top.
-    logic [WORD_WIDTH - 1:0] observation_wb_data;
-    logic observation_wb_rf_write;
-    logic [ADDR_WIDTH - 1:0] observation_wb_rd_idx;
-    logic [WORD_WIDTH - 1:0] observation_store_data;
-    logic observation_data_mem;
-    logic [MEM_ADDR_WIDTH - 1:0] observation_idx_mem;
-    logic [3:0] observation_store_wstrb;
-
     top #(
         .IMEM_INIT_FILE("programs/hex/smoke_timer_interrupt.hex")
     ) dut (
         .clk(clk),
-        .reset(reset),
-        .observation_wb_data(observation_wb_data),
-        .observation_wb_rf_write(observation_wb_rf_write),
-        .observation_wb_rd_idx(observation_wb_rd_idx),
-        .observation_store_data(observation_store_data),
-        .observation_data_mem(observation_data_mem),
-        .observation_idx_mem(observation_idx_mem),
-        .observation_store_wstrb(observation_store_wstrb)
+        .reset(reset)
     );
 
     localparam int CLK_PERIOD_NS = 10;
@@ -76,18 +60,18 @@ module core_smoke_timer_interrupt_tb
             captured_mepc <= '0;
         end
         else begin
-            if (dut.core_processor.timer_irq &&
+            if (dut.timer_irq &&
                 (!dut.core_processor.ex_stage1.mie_reg[7] ||
                  !dut.core_processor.ex_stage1.mstatus_reg[3])) begin
-                if (dut.core_processor.mem_stage1.machine_timer1.mtimecmp !== FIRST_DEADLINE) begin
+                if (dut.machine_timer1.mtimecmp !== FIRST_DEADLINE) begin
                     $fatal(1, "TIMER SMOKE FAIL: pending IRQ used mtimecmp 0x%016h, expected 0x%016h",
-                           dut.core_processor.mem_stage1.machine_timer1.mtimecmp, FIRST_DEADLINE);
+                           dut.machine_timer1.mtimecmp, FIRST_DEADLINE);
                 end
                 saw_pending_while_disabled <= 1'b1;
             end
 
             if (saw_pending_while_disabled &&
-                !dut.core_processor.timer_irq) begin
+                !dut.timer_irq) begin
                 saw_timer_irq_clear <= 1'b1;
             end
 
@@ -165,21 +149,21 @@ module core_smoke_timer_interrupt_tb
                    32'd1);
 
         check_word("saved t1",
-                   dut.core_processor.mem_stage1.data_mem1.mem[64],
+                   dut.data_mem1.mem[64],
                    32'h0000_0011);
         check_word("saved t2",
-                   dut.core_processor.mem_stage1.data_mem1.mem[65],
+                   dut.data_mem1.mem[65],
                    32'h0000_0022);
         check_word("saved t3",
-                   dut.core_processor.mem_stage1.data_mem1.mem[66],
+                   dut.data_mem1.mem[66],
                    32'h0000_0033);
         check_word("timer MMIO did not alias data memory",
-                   dut.core_processor.mem_stage1.data_mem1.mem[0],
+                   dut.data_mem1.mem[0],
                    32'd0);
 
-        if (dut.core_processor.mem_stage1.machine_timer1.mtimecmp !== ACK_DEADLINE) begin
+        if (dut.machine_timer1.mtimecmp !== ACK_DEADLINE) begin
             $fatal(1, "TIMER SMOKE FAIL: acknowledged mtimecmp expected 0x%016h, got 0x%016h",
-                   ACK_DEADLINE, dut.core_processor.mem_stage1.machine_timer1.mtimecmp);
+                   ACK_DEADLINE, dut.machine_timer1.mtimecmp);
         end
 
         if (dut.core_processor.id_stage1.reg_file1.regs[8] == '0) begin

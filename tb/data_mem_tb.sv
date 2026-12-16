@@ -6,23 +6,21 @@ module data_mem_tb
     
     logic clk;
 
-    logic mem_write_M;
+    logic data_mem_write;
 
-    logic [WORD_WIDTH - 1:0] alu_result_M;
-    logic [WORD_WIDTH - 1:0] store_wdata_M;
-    logic [3:0] store_wstrb_M;
+    logic [WORD_WIDTH - 1:0] dmem_req_addr;
+    logic [WORD_WIDTH - 1:0] dmem_req_wdata;
+    logic [3:0] dmem_req_wstrb;
 
-    logic [WORD_WIDTH - 1:0] mem_rdata_M;
-    logic [MEM_ADDR_WIDTH - 1:0] word_idx;
+    logic [WORD_WIDTH - 1:0] dmem_rsp_rdata;
 
     data_mem dut (
         .clk(clk),
-        .data_mem_write(mem_write_M),
-        .alu_result_M(alu_result_M),
-        .store_wdata_M(store_wdata_M),
-        .store_wstrb_M(store_wstrb_M),
-        .mem_rdata_M(mem_rdata_M),
-        .word_idx(word_idx)
+        .data_mem_write(data_mem_write),
+        .dmem_req_addr(dmem_req_addr),
+        .dmem_req_wdata(dmem_req_wdata),
+        .dmem_req_wstrb(dmem_req_wstrb),
+        .dmem_rsp_rdata(dmem_rsp_rdata)
     );
 
     localparam int CLK_PERIOD_NS = 10;
@@ -47,7 +45,7 @@ module data_mem_tb
     initial begin : test_sequence
         test_mem_default();
         test_mem_synchronous_write();
-        test_mem_combinational_read();
+        test_mem_synchronous_read();
         test_mem_write_disabled();
         test_low_address_bits_ignored();
         test_byte_lane_write();
@@ -64,181 +62,94 @@ module data_mem_tb
     end
 
     task automatic apply_data_mem_default();
-        mem_write_M = 1'b0;
-        alu_result_M = 32'h0000_0000;
-        store_wdata_M = 32'b0;
-        store_wstrb_M = 4'b0000;
+        data_mem_write = 1'b0;
+        dmem_req_addr = 32'h0000_0000;
+        dmem_req_wdata = 32'b0;
+        dmem_req_wstrb = 4'b0000;
+    endtask
+
+    task automatic check_read(
+        input string name,
+        input logic [WORD_WIDTH - 1:0] addr,
+        input logic [WORD_WIDTH - 1:0] expected
+    );
+        @(negedge clk);
+        data_mem_write = 1'b0;
+        dmem_req_addr = addr;
+        @(posedge clk);
+        #1;
+        check_mem_data(name, expected, dmem_rsp_rdata);
+    endtask
+
+    task automatic write_word(
+        input logic [WORD_WIDTH - 1:0] addr,
+        input logic [WORD_WIDTH - 1:0] value,
+        input logic [3:0] lanes = 4'b1111
+    );
+        @(negedge clk);
+        data_mem_write = 1'b1;
+        dmem_req_addr = addr;
+        dmem_req_wdata = value;
+        dmem_req_wstrb = lanes;
+        @(posedge clk);
+        #1;
+        data_mem_write = 1'b0;
     endtask
 
     task automatic test_mem_default();
         apply_data_mem_default();
-        #1;
-
-        check_mem_data("mem default", 32'b0, mem_rdata_M);
-
-        alu_result_M = 32'h0000_0010;
-        #1;
-
-        check_mem_data("mem default with addr 0x10", 32'b0, mem_rdata_M);
-
-        alu_result_M = 32'h0000_03fc;
-        #1;
-
-        check_mem_data("mem default with addr 0x3fc", 32'b0, mem_rdata_M);
-    endtask 
+        check_read("mem default", 32'h0, 32'd0);
+        check_read("mem default with addr 0x10", 32'h10, 32'd0);
+        check_read("mem default with addr 0x3fc", 32'h3fc, 32'd0);
+    endtask
 
     task automatic test_mem_synchronous_write();
-        apply_data_mem_default();
-        
+        check_read("before write", 32'h10, 32'd0);
+        write_word(32'h10, 32'd5);
+        check_read("synchronous write completed", 32'h10, 32'd5);
+    endtask
+
+    task automatic test_mem_synchronous_read();
+        check_read("first address", 32'h0, 32'd0);
         @(negedge clk);
-        mem_write_M = 1'b1;
-        alu_result_M = 32'h0000_0010;
-        store_wdata_M = 32'd5;
-        store_wstrb_M = 4'b1111;
+        dmem_req_addr = 32'h10;
         #1;
-
-        check_mem_data("synchronous write previous state", 32'd0, mem_rdata_M);
-
+        check_mem_data("read holds until rising edge", 32'd0, dmem_rsp_rdata);
         @(posedge clk);
         #1;
-
-        @(negedge clk);
-        mem_write_M = 1'b0;
-        #1;
-
-        check_mem_data("synchronous write completed state", 32'd5, mem_rdata_M);
-    endtask 
-
-    task automatic test_mem_combinational_read();
-        apply_data_mem_default();
-        
-        alu_result_M = 32'h0000_0010;
-        #1;
-
-        check_mem_data("combinational read", 32'd5, mem_rdata_M);
-    endtask 
+        check_mem_data("read updates after rising edge", 32'd5, dmem_rsp_rdata);
+    endtask
 
     task automatic test_mem_write_disabled();
-        apply_data_mem_default();
-
-        @(negedge clk);
-        mem_write_M = 1'b1;
-        alu_result_M = 32'h0000_0020;
-        store_wdata_M = 32'd55;
-        store_wstrb_M = 4'b1111;
-
-        @(posedge clk);
-        #1;
-
-        @(negedge clk);
-        mem_write_M = 1'b0;
-        store_wdata_M = 32'd100;
-        #1;
-
-        check_mem_data("write disabled before clock edge", 32'd55, mem_rdata_M);
-
-        @(posedge clk);
-        #1;
-
-        check_mem_data("write disabled after clock edge", 32'd55, mem_rdata_M);
+        write_word(32'h20, 32'd55);
+        check_read("before disabled write", 32'h20, 32'd55);
+        dmem_req_wdata = 32'd100;
+        check_read("disabled write", 32'h20, 32'd55);
+        check_read("disabled write preserves memory", 32'h20, 32'd55);
     endtask
 
     task automatic test_low_address_bits_ignored();
-        apply_data_mem_default();
-
-        @(negedge clk);
-        mem_write_M = 1'b1;
-        alu_result_M = 32'h0000_0030;
-        store_wdata_M = 32'd10;
-        store_wstrb_M = 4'b1111;
-        #1;
-
-        check_mem_data("low address bits ignored write previous state", 
-                        32'd0, mem_rdata_M);
-
-        @(posedge clk);
-        #1;
-
-        @(negedge clk);
-        mem_write_M = 1'b0;
-        #1;
-
-        check_mem_data("aligned address read", 32'd10, mem_rdata_M);
-
-        alu_result_M = 32'h0000_0031;
-        #1;
-        check_mem_data("byte offset 1 aliases same word", 32'd10, mem_rdata_M);
-
-        alu_result_M = 32'h0000_0032;
-        #1;
-        check_mem_data("byte offset 2 aliases same word", 32'd10, mem_rdata_M);
-
-        alu_result_M = 32'h0000_0033;
-        #1;
-        check_mem_data("byte offset 3 aliases same word", 32'd10, mem_rdata_M);
-    endtask 
+        check_read("before aligned write", 32'h30, 32'd0);
+        write_word(32'h30, 32'd10);
+        check_read("aligned address read", 32'h30, 32'd10);
+        check_read("byte offset 1 aliases same word", 32'h31, 32'd10);
+        check_read("byte offset 2 aliases same word", 32'h32, 32'd10);
+        check_read("byte offset 3 aliases same word", 32'h33, 32'd10);
+    endtask
 
     task automatic test_byte_lane_write();
-        apply_data_mem_default();
-
-        @(negedge clk);
-        mem_write_M = 1'b1;
-        alu_result_M = 32'h0000_0038;
-        store_wdata_M = 32'h1122_3344;
-        store_wstrb_M = 4'b1111;
-
-        @(posedge clk);
-        #1;
-
-        @(negedge clk);
-        store_wdata_M = 32'h0000_AA00;
-        store_wstrb_M = 4'b0010;
-
-        @(posedge clk);
-        #1;
-
-        @(negedge clk);
-        mem_write_M = 1'b0;
-        #1;
-
-        check_mem_data("byte lane write preserves other lanes", 32'h1122_AA44, mem_rdata_M);
+        write_word(32'h38, 32'h1122_3344);
+        write_word(32'h38, 32'h0000_AA00, 4'b0010);
+        check_read("byte lane write preserves other lanes", 32'h38, 32'h1122_AA44);
     endtask
 
     task automatic test_word_idx();
-        apply_data_mem_default();
-
-        @(negedge clk);
-        mem_write_M = 1'b1;
-        alu_result_M = 32'h0000_0040;
-        store_wdata_M = 32'd20;
-        store_wstrb_M = 4'b1111;
-
-        @(posedge clk);
-        #1;
-
-        @(negedge clk);
-        mem_write_M = 1'b1;
-        alu_result_M = 32'h0000_0044;
-        store_wdata_M = 32'd30;
-        store_wstrb_M = 4'b1111;
-
-        @(posedge clk);
-        #1;
-
-        @(negedge clk);
-        mem_write_M = 1'b0;
-        #1;
-
-        check_mem_data("second adjacent word", 32'd30, mem_rdata_M);
-
-        alu_result_M = 32'h0000_0040;
-        #1;
-        check_mem_data("first adjacent word remains unchanged", 32'd20, mem_rdata_M);
-
-        alu_result_M = 32'h0000_0044;
-        #1;
-        check_mem_data("second adjacent word remains unchanged", 32'd30, mem_rdata_M);
-    endtask 
+        write_word(32'h40, 32'd20);
+        write_word(32'h44, 32'd30);
+        check_read("second adjacent word", 32'h44, 32'd30);
+        check_read("first adjacent word remains unchanged", 32'h40, 32'd20);
+        check_read("second adjacent word remains unchanged", 32'h44, 32'd30);
+    endtask
 
     task automatic check_mem_data(
         input string name,

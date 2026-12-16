@@ -25,6 +25,7 @@ module hazard_unit_tb
     logic uses_rs2_D;
     logic trap_flush_D;
     logic trap_flush_E;
+    logic mem_wait;
 
     hazard_forward_t hazard_forward_ctrl;
     hazard_stallflush_t hazard_stallflush_ctrl;
@@ -49,6 +50,7 @@ module hazard_unit_tb
         .pc_src_E(pc_src_E),
         .trap_flush_D(trap_flush_D),
         .trap_flush_E(trap_flush_E),
+        .mem_wait(mem_wait),
         .hazard_forward_ctrl(hazard_forward_ctrl),
         .hazard_stallflush_ctrl(hazard_stallflush_ctrl)
     );
@@ -81,6 +83,7 @@ module hazard_unit_tb
         test_redirect();
         test_mret_redirect();
         test_trap_flush();
+        test_mem_wait_redirect();
 
         test_mem_prior_wb_rs1();
         test_mem_prior_wb_rs2();
@@ -151,9 +154,22 @@ module hazard_unit_tb
         uses_rs2_D = 1'b1;
         trap_flush_D = 1'b0;
         trap_flush_E = 1'b0;
+        mem_wait = 1'b0;
     endtask
 
     // ------------------------ FUNCTION CHECKS -------------------------
+    task automatic test_mem_wait_redirect();
+        apply_no_hazard_defaults();
+        pc_src_E = PC_TARGET;
+        mem_wait = 1'b1;
+        #1;
+        check_stallflush("wait defers redirect", 1'b1, 1'b1, 1'b0, 1'b0, 1'b1);
+
+        mem_wait = 1'b0;
+        #1;
+        check_stallflush("redirect after response", 1'b0, 1'b0, 1'b1, 1'b1);
+    endtask
+
     task automatic test_no_hazard();
         apply_no_hazard_defaults();
         #1;
@@ -562,8 +578,15 @@ module hazard_unit_tb
         input logic expected_stall_F,
         input logic expected_stall_D,
         input logic expected_flush_D,
-        input logic expected_flush_E
+        input logic expected_flush_E,
+        input logic expected_wait = 1'b0
     );
+        if (hazard_stallflush_ctrl.stall_E !== expected_wait ||
+            hazard_stallflush_ctrl.stall_M !== expected_wait ||
+            hazard_stallflush_ctrl.flush_W !== expected_wait) begin
+            $fatal(1, "%s: stall_E, stall_M and flush_W must each be %0b", name, expected_wait);
+        end
+
         if (hazard_stallflush_ctrl.stall_F !== expected_stall_F) begin
             $fatal(1, "%s: stall_F expected %0b, got %0b",
                    name, expected_stall_F, hazard_stallflush_ctrl.stall_F);

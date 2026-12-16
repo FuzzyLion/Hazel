@@ -7,27 +7,11 @@ module core_smoke_sync_exception_timer_priority_tb
     logic clk;
     logic reset;
 
-    // Observation outputs exposed by top.
-    logic [WORD_WIDTH - 1:0] observation_wb_data;
-    logic observation_wb_rf_write;
-    logic [ADDR_WIDTH - 1:0] observation_wb_rd_idx;
-    logic [WORD_WIDTH - 1:0] observation_store_data;
-    logic observation_data_mem;
-    logic [MEM_ADDR_WIDTH - 1:0] observation_idx_mem;
-    logic [3:0] observation_store_wstrb;
-
     top #(
         .IMEM_INIT_FILE("programs/hex/smoke_sync_exception_timer_priority.hex")
     ) dut (
         .clk(clk),
-        .reset(reset),
-        .observation_wb_data(observation_wb_data),
-        .observation_wb_rf_write(observation_wb_rf_write),
-        .observation_wb_rd_idx(observation_wb_rd_idx),
-        .observation_store_data(observation_store_data),
-        .observation_data_mem(observation_data_mem),
-        .observation_idx_mem(observation_idx_mem),
-        .observation_store_wstrb(observation_store_wstrb)
+        .reset(reset)
     );
 
     localparam int CLK_PERIOD_NS = 10;
@@ -83,10 +67,10 @@ module core_smoke_sync_exception_timer_priority_tb
         else begin
             check_trap_state <= dut.core_processor.ex_stage1.trap_entry_E;
 
-            if (trap_count == 0 && dut.core_processor.timer_irq &&
+            if (trap_count == 0 && dut.timer_irq &&
                 !dut.core_processor.ex_stage1.mstatus_reg[3]) begin
                 saw_pending_while_disabled <= 1'b1;
-                if (dut.core_processor.mem_stage1.machine_timer1.mtimecmp !== FIRST_DEADLINE) begin
+                if (dut.machine_timer1.mtimecmp !== FIRST_DEADLINE) begin
                     $fatal(1, "SYNC/TIMER PRIORITY FAIL: pending IRQ used the wrong deadline");
                 end
             end
@@ -110,7 +94,7 @@ module core_smoke_sync_exception_timer_priority_tb
                 check_word("timer source enabled", dut.core_processor.ex_stage1.mie_reg, 32'h80);
                 check_word("global interrupt enabled", dut.core_processor.ex_stage1.mstatus_reg, 32'h1808);
                 check_word("timer pending at synchronous trap", dut.core_processor.ex_stage1.mip_reg, 32'h80);
-                if (dut.core_processor.timer_irq !== 1'b1 ||
+                if (dut.timer_irq !== 1'b1 ||
                     dut.core_processor.ex_stage1.illegal_csr_access_E !== 1'b1 ||
                     dut.core_processor.data_E_idex.valid !== 1'b1) begin
                     $fatal(1, "SYNC/TIMER PRIORITY FAIL: synchronous exception and timer did not collide");
@@ -160,7 +144,7 @@ module core_smoke_sync_exception_timer_priority_tb
 
         // The fatal synchronous handler must not acknowledge the losing timer.
         check_word("timer remains pending", dut.core_processor.ex_stage1.mip_reg, 32'h80);
-        if (dut.core_processor.mem_stage1.machine_timer1.mtimecmp !== FIRST_DEADLINE) begin
+        if (dut.machine_timer1.mtimecmp !== FIRST_DEADLINE) begin
             $fatal(1, "SYNC/TIMER PRIORITY FAIL: synchronous handler changed the timer deadline");
         end
         if (!saw_pending_while_disabled || !saw_collision) begin

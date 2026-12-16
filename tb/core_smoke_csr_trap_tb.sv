@@ -7,27 +7,11 @@ module core_smoke_csr_trap_tb
     logic clk;
     logic reset;
 
-    // Observation outputs exposed by top.
-    logic [WORD_WIDTH - 1:0] observation_wb_data;
-    logic observation_wb_rf_write;
-    logic [ADDR_WIDTH - 1:0] observation_wb_rd_idx;
-    logic [WORD_WIDTH - 1:0] observation_store_data;
-    logic observation_data_mem;
-    logic [MEM_ADDR_WIDTH - 1:0] observation_idx_mem;
-    logic [3:0] observation_store_wstrb;
-
     top #(
         .IMEM_INIT_FILE("programs/hex/smoke_csr_trap.hex")
     ) dut (
         .clk(clk),
-        .reset(reset),
-        .observation_wb_data(observation_wb_data),
-        .observation_wb_rf_write(observation_wb_rf_write),
-        .observation_wb_rd_idx(observation_wb_rd_idx),
-        .observation_store_data(observation_store_data),
-        .observation_data_mem(observation_data_mem),
-        .observation_idx_mem(observation_idx_mem),
-        .observation_store_wstrb(observation_store_wstrb)
+        .reset(reset)
     );
 
     localparam int CLK_PERIOD_NS = 10;
@@ -83,9 +67,9 @@ module core_smoke_csr_trap_tb
         check_word("CSRRS pure read", dut.core_processor.id_stage1.reg_file1.regs[24], 32'h0000_0014);
         check_word("CSRRSI pure read", dut.core_processor.id_stage1.reg_file1.regs[25], 32'h0000_0014);
 
-        check_word("saved t1", dut.core_processor.mem_stage1.data_mem1.mem[64], 32'h0000_0011);
-        check_word("saved t2", dut.core_processor.mem_stage1.data_mem1.mem[65], 32'h0000_0022);
-        check_word("saved t3", dut.core_processor.mem_stage1.data_mem1.mem[66], 32'h0000_0033);
+        check_word("saved t1", dut.data_mem1.mem[64], 32'h0000_0011);
+        check_word("saved t2", dut.data_mem1.mem[65], 32'h0000_0022);
+        check_word("saved t3", dut.data_mem1.mem[66], 32'h0000_0033);
 
         check_word("mcause", dut.core_processor.ex_stage1.csr_file1.mcause_reg, 32'd11);
         check_word("mtval", dut.core_processor.ex_stage1.csr_file1.mtval_reg, 32'd0);

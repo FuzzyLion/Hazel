@@ -7,27 +7,11 @@ module core_smoke_hazard_tb
     logic clk;
     logic reset;
 
-    // Observation outputs exposed by top.
-    logic [WORD_WIDTH - 1:0] observation_wb_data;
-    logic observation_wb_rf_write;
-    logic [ADDR_WIDTH - 1:0] observation_wb_rd_idx;
-    logic [WORD_WIDTH - 1:0] observation_store_data;
-    logic observation_data_mem;
-    logic [MEM_ADDR_WIDTH - 1:0] observation_idx_mem;
-    logic [3:0] observation_store_wstrb;
-
     top #(
         .IMEM_INIT_FILE("programs/hex/smoke_hazard.hex")
     ) dut (
         .clk(clk),
-        .reset(reset),
-        .observation_wb_data(observation_wb_data),
-        .observation_wb_rf_write(observation_wb_rf_write),
-        .observation_wb_rd_idx(observation_wb_rd_idx),
-        .observation_store_data(observation_store_data),
-        .observation_data_mem(observation_data_mem),
-        .observation_idx_mem(observation_idx_mem),
-        .observation_store_wstrb(observation_store_wstrb)
+        .reset(reset)
     );
 
     localparam int CLK_PERIOD_NS = 10;
@@ -95,7 +79,7 @@ module core_smoke_hazard_tb
         check_word("x6", dut.core_processor.id_stage1.reg_file1.regs[6], 32'd18);
         check_word("x7", dut.core_processor.id_stage1.reg_file1.regs[7], 32'd18);
         check_word("x8", dut.core_processor.id_stage1.reg_file1.regs[8], 32'hffff_fffb); // x8 = -5
-        check_word("data_mem[9]", dut.core_processor.mem_stage1.data_mem1.mem[9], 32'd18);
+        check_word("data_mem[9]", dut.data_mem1.mem[9], 32'd18);
         check_word("loaded JALR target", dut.core_processor.id_stage1.reg_file1.regs[11],
                    dut.core_processor.id_stage1.reg_file1.regs[10]);
         check_word("JALR link PC+4", dut.core_processor.id_stage1.reg_file1.regs[12],

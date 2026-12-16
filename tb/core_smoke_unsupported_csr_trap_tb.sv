@@ -7,27 +7,11 @@ module core_smoke_unsupported_csr_trap_tb
     logic clk;
     logic reset;
 
-    // Observation outputs exposed by top.
-    logic [WORD_WIDTH - 1:0] observation_wb_data;
-    logic observation_wb_rf_write;
-    logic [ADDR_WIDTH - 1:0] observation_wb_rd_idx;
-    logic [WORD_WIDTH - 1:0] observation_store_data;
-    logic observation_data_mem;
-    logic [MEM_ADDR_WIDTH - 1:0] observation_idx_mem;
-    logic [3:0] observation_store_wstrb;
-
     top #(
         .IMEM_INIT_FILE("programs/hex/smoke_unsupported_csr_trap.hex")
     ) dut (
         .clk(clk),
-        .reset(reset),
-        .observation_wb_data(observation_wb_data),
-        .observation_wb_rf_write(observation_wb_rf_write),
-        .observation_wb_rd_idx(observation_wb_rd_idx),
-        .observation_store_data(observation_store_data),
-        .observation_data_mem(observation_data_mem),
-        .observation_idx_mem(observation_idx_mem),
-        .observation_store_wstrb(observation_store_wstrb)
+        .reset(reset)
     );
 
     localparam int CLK_PERIOD_NS = 10;
