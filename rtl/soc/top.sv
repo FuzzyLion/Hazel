@@ -6,8 +6,9 @@ module top
     parameter string IMEM_INIT_FILE = ""
 ) (
     input logic clk,
-    input logic reset
+    input logic reset,
 
+    output logic [15:0] led
     //  logic [WORD_WIDTH - 1:0] observation_wb_data,
     //  logic observation_wb_rf_write,
     //  logic [ADDR_WIDTH - 1:0] observation_wb_rd_idx,
@@ -22,6 +23,9 @@ module top
     logic imem_en;
     logic [WORD_WIDTH - 1:0] imem_rdata;
     logic imem_error;
+
+    logic [WORD_WIDTH - 1:0] led_wdata;
+    logic led_we;
 
     logic [WORD_WIDTH - 1:0] mtimecmp_wdata_M;
     logic mtimecmp_high_we;
@@ -96,8 +100,10 @@ module top
         .store_wdata_M(dmem_req_wdata),
         .store_wstrb_M(dmem_req_wstrb),
         .mtimecmp_wdata_M(mtimecmp_wdata_M),
+        .led_wdata_M(led_wdata),
         .mtimecmp_high_we(mtimecmp_high_we),
         .mtimecmp_low_we(mtimecmp_low_we),
+        .led_we(led_we),
         .data_mem_write(data_mem_write)
     );
 
@@ -111,6 +117,15 @@ module top
         .timer_irq(timer_irq)
     );
 
+    // GPIO LED
+    gpio_led gpio_led1 (
+        .clk(clk),
+        .reset(reset),
+        .led_we(led_we),
+        .led_wdata(led_wdata),
+        .led(led)
+    );
+
     // Data Memory
     data_mem data_mem1 (
         .clk(clk),
@@ -119,8 +134,6 @@ module top
         .dmem_req_wdata(dmem_req_wdata),
         .dmem_req_wstrb(dmem_req_wstrb),
         .dmem_rsp_rdata(dmem_rsp_rdata)
-        // Observation Signals in Vivado
-        // .word_idx(observation_idx_mem)
     );
     
 endmodule
