@@ -21,18 +21,19 @@ for source_file in "${ASM_FILES[@]}"; do
   fi
 done
 
-if ! command -v riscv64-elf-gcc >/dev/null 2>&1; then
-  echo "ERROR: riscv64-elf-gcc not found in PATH" >&2
-  exit 1
-fi
+# Keep GCC and binutils on the same prefix, even with partial aliases in PATH.
+PREFIX=""
+for candidate in riscv64-elf riscv64-unknown-elf; do
+  if command -v "${candidate}-gcc" >/dev/null 2>&1 &&
+     command -v "${candidate}-objdump" >/dev/null 2>&1 &&
+     command -v "${candidate}-objcopy" >/dev/null 2>&1; then
+    PREFIX="$candidate"
+    break
+  fi
+done
 
-if ! command -v riscv64-elf-objdump >/dev/null 2>&1; then
-  echo "ERROR: riscv64-elf-objdump not found in PATH" >&2
-  exit 1
-fi
-
-if ! command -v riscv64-elf-objcopy >/dev/null 2>&1; then
-  echo "ERROR: riscv64-elf-objcopy not found in PATH" >&2
+if [[ -z "$PREFIX" ]]; then
+  echo "ERROR: PATH must provide gcc, objdump and objcopy with a common riscv64-elf- or riscv64-unknown-elf- prefix" >&2
   exit 1
 fi
 
@@ -74,7 +75,7 @@ if grep -Eq '^[[:space:]]*_start[[:space:]]*:' "${PREPROCESSED_FILES[@]}"; then
   ENTRY_POINT="_start"
 fi
 
-riscv64-elf-gcc \
+"${PREFIX}-gcc" \
   -march=rv32i_zicsr \
   -mabi=ilp32 \
   -nostdlib \
@@ -86,9 +87,9 @@ riscv64-elf-gcc \
   -o "$ELF_FILE" \
   "${PREPROCESSED_FILES[@]}"
 
-riscv64-elf-objdump -d -M no-aliases,numeric "$ELF_FILE" > "$DUMP_FILE"
+"${PREFIX}-objdump" -d -M no-aliases,numeric "$ELF_FILE" > "$DUMP_FILE"
 
-riscv64-elf-objcopy \
+"${PREFIX}-objcopy" \
   -O verilog \
   --verilog-data-width=4 \
   --only-section=.text \
