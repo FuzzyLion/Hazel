@@ -35,3 +35,6 @@ docs/notes/phase-0-review.md
 .venv/
 __pycache__/
 .pytest_cache/
+
+# Synthesis build files
+fpga/build/
