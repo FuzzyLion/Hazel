@@ -1,4 +1,5 @@
-set target "core"
+set target "fpga"
+set_msg_config -id {Synth 8-7129} -limit 1000
 
 set script_dir [file dirname [file normalize [info script]]]
 set project_root [file dirname $script_dir]
