@@ -11,6 +11,7 @@
         "rtl/memory",
         "rtl/peripherals",
         "rtl/soc",
+        ".vscode",
         "tb"
       ],
       "excludeDirs": [

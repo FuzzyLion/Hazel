@@ -1,0 +1,3 @@
+`verilator_config
+// FPGA power-up intentionally holds the SoC in reset before the first clock.
+lint_off -rule PROCASSINIT -file "*fpga/nexys_a7.sv" -match "*'reset_sync'*"

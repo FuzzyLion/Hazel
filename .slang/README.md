@@ -5,6 +5,10 @@ indexes the RTL and testbench folders and builds from [`uvm.f`](uvm.f), which
 loads the RTL file list and the RegFile UVM testbench. The simulation runners
 don't read anything in this folder.
 
+The index also includes `.vscode/` so Slang can resolve `MMCME2_BASE` and
+`BUFG` when editing the Nexys A7 wrapper. The [primitive declarations](../.vscode/fpga_primitives.sv)
+are shared with Verilator editor lint and have no simulation behavior.
+
 The index explicitly includes `rtl/core/stages/`. Its five `.sv` files are
 independent modules, each importing `core_types_pkg` and declaring its own
 ports. They are ordinary sources in `rtl/filelist.f`, after the packages.

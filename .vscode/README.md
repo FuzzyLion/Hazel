@@ -9,6 +9,14 @@ This directory contains the shared VS Code configuration for the project. The go
 
 The two tools overlap, but they do not replace each other. Slang keeps the editor responsive; Verilator is closer to the project's actual RTL compilation and elaboration flow. Functional correctness still needs the directed tests or regression under `sim/`.
 
+## FPGA editor lint
+
+Verilator loads [empty primitive declarations](fpga_primitives.sv) as a library for
+the Nexys A7 wrapper. Extend these declarations when the wrapper uses more ports
+or parameters. Keep them out of simulation and synthesis file lists. Vivado
+checks the actual primitives. [The FPGA waiver](fpga_lint.vlt) covers only the
+intentional power-up initialization of the reset synchronizer.
+
 ## Tasks
 
 - `Verilator: lint core filelist` checks that the core RTL can be parsed and elaborated. It does not run a simulation.
