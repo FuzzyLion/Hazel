@@ -9,7 +9,7 @@ module csr_file
     input logic mret_en_E,
     input logic timer_irq,
 
-    input logic [WORD_WIDTH - 1:0] instr_E,
+    input logic [11:0] csr_addr_E,
     input logic [WORD_WIDTH - 1:0] rs1_val_E,
     input logic [4:0] rs1_idx_E,
     input logic [WORD_WIDTH - 1:0] imm_E,
@@ -53,11 +53,11 @@ module csr_file
     logic [11:0] csr_addr;
     logic [WORD_WIDTH - 1:0] csr_wdata_E;
 
-    assign csr_addr = instr_E[31:20];
+    assign csr_addr = csr_addr_E;
 
     always_comb begin : csr_we_assignment
         // Judge if it's a pure read-instruction or not
-        csr_instr_E = valid_E && (csrtype_E !== TRAP) && (csr_en_E == 1'b1);
+        csr_instr_E = valid_E && (csrtype_E != TRAP) && (csr_en_E == 1'b1);
 
         case (csrtype_E)
             TRAP: begin
@@ -67,11 +67,11 @@ module csr_file
                 csr_we = csr_instr_E;
             end 
             CSRRS, CSRRC: begin
-                csr_we = csr_instr_E && (rs1_idx_E !== 5'b0);
+                csr_we = csr_instr_E && (rs1_idx_E != 5'b0);
                 // Spec says: If rs1 = x0, then the instruction shall not write the CSR
             end
             CSRRSI, CSRRCI: begin
-                csr_we = csr_instr_E && (imm_E !== 32'b0);
+                csr_we = csr_instr_E && (imm_E != 32'b0);
                 // Spec says: If uimm = x0, then the instruction shall not write the CSR
                 // Used here imm extension value instead of the instr_D[19:15]
             end

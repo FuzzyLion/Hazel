@@ -164,7 +164,7 @@ module ex_stage
         .csr_en_E(csr_en_E),
         .mret_en_E(ctrl_E.mret_en),
         .timer_irq(timer_irq),
-        .instr_E(data_E_idex.instr),
+        .csr_addr_E(data_E_idex.instr[31:20]),
         .rs1_val_E(alu_src_AE_out),
         .rs1_idx_E(data_E_idex.rs1_idx),
         .imm_E(data_E_idex.imm),
