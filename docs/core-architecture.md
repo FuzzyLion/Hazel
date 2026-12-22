@@ -15,8 +15,9 @@ pipeline easier for me to check and explain.
 I keep the datapath in two versions. The
 [simplified diagram](Datapath_Simplified_v1.0.1.svg) shows the main blocks of
 each stage with related signals grouped into bundles, so it's the better first
-read. The complete diagram below has every signal, and the rest of this
-section follows it.
+read. Both diagrams predate the SoC split. Use them to follow the pipeline.
+For the current memory ports and wait logic, see [Memory and MMIO](#memory-and-mmio)
+and [Hazards and Redirects](#hazards-and-redirects).
 
 [![Complete five-stage core datapath with every signal, forwarding, hazard control, CSR and trap logic, MMIO and the machine timer](Datapath_v1.5.1.svg)](Datapath_v1.5.1.svg)
 
@@ -51,17 +52,16 @@ The interrupt-enable check and trap priority live in `trap_ctrl.sv`.
 | `core/control/` | Instruction decode and the hazard unit |
 | `core/csr/` | CSR state and trap priority, as two separate modules |
 | `memory/` | Instruction and data memory arrays |
-| `peripherals/` | Machine timer |
+| `peripherals/` | Machine timer and LED GPIO |
 | `soc/` | Top-level wrapper, MMIO decoder and address map |
 
 Integrated simulations and editor lint use [rtl/filelist.f](../rtl/filelist.f).
 Its paths start at the repository root, with packages first.
 
-The folders group files by job. The instance tree is different. Instruction
-memory still sits inside `if_stage`, and data memory, the MMIO decoder and the
-timer sit inside `mem_stage`, all below `core`. `soc/top.sv` only wraps the
-core so far. I'll move those blocks up to the SoC level in Phase 5, once the
-CPU has a request/response memory interface.
+[top.sv](../rtl/soc/top.sv) instantiates the core alongside instruction
+memory, data RAM, the MMIO decoder, the timer and the LED register. The
+[Nexys A7 wrapper](../fpga/nexys_a7.sv) supplies the SoC clock and reset
+and connects the LED outputs to the board.
 
 ## Pipeline Stages
 
@@ -70,7 +70,7 @@ CPU has a request/response memory interface.
 | IF | Holds the PC, fetches one instruction and computes `PC + 4` | PC, instruction, `PC + 4` |
 | ID | Decodes control, reads the register file, extracts register fields and builds the immediate | Source values and indexes, destination index, immediate, instruction, control |
 | EX | Forwards operands, runs the ALU, forms data addresses and branch/jump targets, runs CSR instructions and decides traps | ALU result, store data, destination index, `PC + 4`, CSR read data, reduced control |
-| MEM | Formats stores, decodes timer MMIO, accesses data memory, extracts and extends load data | ALU result, load result, destination index, `PC + 4`, CSR read data, writeback control |
+| MEM | Formats stores, issues data requests, waits for responses and extends load data | ALU result, load result, destination index, `PC + 4`, CSR read data, writeback control |
 | WB | Selects the final result and writes the register file | Register file update |
 
 Every pipeline register carries a `valid` bit. A flush clears it and loads NOP
@@ -91,13 +91,13 @@ wires them together with the bundles from
 
 | Source | Instance | What's inside |
 | --- | --- | --- |
-| [if_stage.sv](../rtl/core/stages/if_stage.sv) | `if_stage1` | PC mux and register, `PC + 4`, instruction memory, `IF_ID` |
+| [if_stage.sv](../rtl/core/stages/if_stage.sv) | `if_stage1` | PC mux and register, `PC + 4`, fetch address and enable, `IF_ID` |
 | [id_stage.sv](../rtl/core/stages/id_stage.sv) | `id_stage1` | Control decode, register file, instruction fields, immediate, `ID_EX` |
 | [ex_stage.sv](../rtl/core/stages/ex_stage.sv) | `ex_stage1` | Forwarding muxes, ALU, target generation, `trap_ctrl`, `csr_file`, `EX_MEM` |
-| [mem_stage.sv](../rtl/core/stages/mem_stage.sv) | `mem_stage1` | Load/store formatting, data memory, MMIO decoder, timer, `MEM_WB` |
+| [mem_stage.sv](../rtl/core/stages/mem_stage.sv) | `mem_stage1` | Load/store formatting, data request tracking, `MEM_WB` |
 | [wb_stage.sv](../rtl/core/stages/wb_stage.sv) | `wb_stage1` | Final result mux, no pipeline register |
 
-Each stage owns the pipeline register on its output, so `EX_MEM` sits inside
+Each of the first four stages owns its output register, so `EX_MEM` sits inside
 `ex_stage1`. Its outputs (the ALU and CSR results now in MEM) also feed back
 into the EX forwarding muxes. `wb_stage1` sends the selected result to EX and
 to the register file write port in `id_stage1`. The register file sits in the
@@ -126,46 +126,29 @@ reports it. It doesn't also decide priority or change architectural state.
 
 ## Hazards and Redirects
 
-Each EX operand can come from the ID/EX register, the ALU or CSR result in
-MEM, or the WB result. When the instructions in MEM and WB both write the
-register EX needs, MEM wins. Its value is newer. Store data takes the forwarded
-`rs2` before the immediate mux in front of the ALU, so `sw` stores the register
-value and never its immediate. A load in MEM is never forwarded. Its data only
-comes out of data memory late in that cycle, too late for the ALU of the
-instruction right behind it.
+I handle data hazards with forwarding, register-file bypass and stalls.
 
-So when a valid load in EX writes a nonzero register that the valid instruction
-in ID reads, the hazard unit stalls IF and ID for one cycle and flushes EX.
-After that bubble, the load reaches WB just as the waiting instruction reaches
-EX, and WB forwarding supplies the value. The stall only fires when the ID
-instruction really reads that register, which decode reports through
-`uses_rs1_D` and `uses_rs2_D`. Without them, the immediate bits in `lui` or
-`jal` could match the load's destination and stall for nothing.
+| Condition | How I handle it |
+| --- | --- |
+| EX needs an ALU or CSR result | Forward from MEM or WB. MEM wins when both match because its value is newer. |
+| ID needs the result of a load in EX | Insert a bubble, then forward the load result from WB when it arrives. |
+| ID reads a register that WB writes in the same cycle | [Bypass the WB value](verification.md#two-levels-of-tests) to the read port. `x0` always reads zero. |
+| MEM is waiting for a response | Save the [forwarded operands](phase-5-discussion.md#what-survives-a-memory-wait) in ID/EX because the WB value can disappear during the wait. |
 
-A reader three instructions behind the writer sits in ID while the writer is
-in WB. By the time the reader reaches EX, the writer has left the pipeline, so
-forwarding into EX can't help. The book handles this by writing the register
-file on the falling edge. Mine writes on the rising edge like everything else,
-so I gave its read ports a bypass. When WB writes the register that ID reads,
-ID gets the WB value directly, and x0 still reads 0. A
-[smoke test](verification.md#two-levels-of-tests) is what found this case.
+I resolve branches and jumps in EX. A taken branch or jump flushes the two
+younger instructions and costs two cycles. `mret` redirects to `mepc`.
 
-I resolve branches and jumps in EX. A taken one throws away the two younger
-instructions behind it (`flush_D` and `flush_E`), which costs two cycles.
-`mret` uses the same path with `mepc` as the target.
+When conditions overlap, the first matching row wins. The
+[hazard unit](../rtl/core/control/hazard_unit.sv) controls stalls and flushes
+except for the EX/MEM trap flush, which comes directly from `trap_ctrl`.
 
-The hazard unit checks these in a fixed order:
-
-```text
-accepted trap
-  -> taken branch, jump or mret
-  -> load-use stall
-  -> normal flow
-```
-
-The trap comes first because it cancels the EX instruction. Once that
-instruction won't commit, its branch target or the stall it causes no longer
-matters.
+| Priority | Condition | Pipeline action |
+| --- | --- | --- |
+| 1 | Memory wait | Hold the PC and instructions through EX/MEM. Flush MEM/WB. |
+| 2 | Accepted trap | Flush IF/ID, ID/EX and EX/MEM. |
+| 3 | Taken branch, jump or `mret` | Flush IF/ID and ID/EX. |
+| 4 | Load-use hazard | Hold the PC and IF/ID. Flush ID/EX. |
+| 5 | Normal execution | Advance the pipeline. |
 
 ## Precise Traps
 
@@ -185,23 +168,36 @@ the timer, and the timer request stays pending. The
 
 ## Memory and MMIO
 
-Instruction and data memory are word arrays inside the core, 256 words (1 KiB)
-each. The core hands them byte addresses. The low two bits pick a byte lane or
-are dropped, and everything above bit 9 is ignored, so addresses wrap around
-every 1 KiB. `store_data.sv` and `load_data.sv` do the byte and halfword
-formatting. Both memories read combinationally, and data memory writes on the
-rising clock edge.
+I moved both memories out of the core when I started building the SoC.
+Each holds 256 words (1 KiB). They have separate ports, so the CPU can
+fetch an instruction and access data in the same cycle.
 
-CPU reset doesn't clear data memory. I keep memory initialization apart from
-reset on purpose, since a reset loop over the array would stop Vivado from
-inferring a RAM.
+Both memories use synchronous reads. I send the next PC to instruction
+memory so that the instruction and its PC arrive together. When fetch
+stalls, both keep their current values.
 
-The only MMIO so far is the timer's compare register, `mtimecmp`, with its low
-and high halves at `0x1000_0000` and `0x1000_0004`. `mmio_decoder.sv` keeps
-every store to those two addresses out of data RAM, and only `sw` actually
-writes the timer. `machine_timer.sv` holds `mtime`, `mtimecmp` and the timer
-request. There's no MMIO read path yet.
+On the data side, the core sends one request at a time and waits for a
+response. The current [SoC](../rtl/soc/top.sv) accepts every request
+immediately and responds one cycle later. Once a request is accepted,
+[MEM](../rtl/core/stages/mem_stage.sv) remembers it so a store doesn't
+repeat while the pipeline is waiting.
 
-The core has no request/response memory interface yet. Defining one is my
-first Phase 5 task, because the SoC peripherals, FPGA block RAM and the later
-cache all connect through it.
+CPU reset leaves data RAM untouched so Vivado can infer block RAM.
+
+### Address Map
+
+| Byte address | Store destination |
+| --- | --- |
+| `0x0000_0000` to `0x0000_03FF` | Data RAM |
+| `0x1000_0000` | Low half of `mtimecmp` |
+| `0x1000_0004` | High half of `mtimecmp` |
+| `0x1000_2000` | LEDs |
+
+I use aligned word stores to control the peripherals. For example, writing
+`0x5555` to `0x1000_2000` lights the eight even-numbered LEDs. The
+[decoder](../rtl/soc/mmio_decoder.sv) selects the LED register and leaves
+data RAM untouched.
+
+Loads still go directly to data RAM. A load from that same LED address
+returns the first word of RAM because only address bits `[9:2]` select
+the word. I haven't added MMIO readback or access faults yet.

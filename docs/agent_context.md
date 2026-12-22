@@ -7,45 +7,39 @@ current authorization includes those edits.
 
 ## Current Work Entry Point
 
-Start with [README.md](../README.md) for the project overview and
-[the complete datapath diagram](Datapath_v1.5.1.svg) for signal-level data
-and control flow. The README shows a
-[simplified version](Datapath_Simplified_v1.0.1.svg) with bundled signals.
-The [architecture walkthrough](core-architecture.md#datapath-overview)
-connects the complete drawing to pipeline stages and RTL module
-responsibilities.
+Start with [README.md](../README.md) for the project overview. The
+[simplified](Datapath_Simplified_v1.0.1.svg) and [detailed](Datapath_v1.5.1.svg)
+diagrams predate the SoC split. Check the [stage modules](core-architecture.md#stage-modules)
+and [memory ports](core-architecture.md#memory-and-mmio) against the RTL.
 
-RTL sources are grouped by responsibility, with [rtl/filelist.f](../rtl/filelist.f)
-as the integrated compilation entry point. `rtl/core/core.sv` connects five
-independent modules in `rtl/core/stages/` and the Hazard Unit. Each stage owns
-its outgoing pipeline register; internal instruction memory is inside IF, and
-data memory, MMIO decode, and the timer are inside MEM. Keep implementation
-claims tied to the RTL and verification claims tied to the registered runners
-and observed results.
+[rtl/filelist.f](../rtl/filelist.f) lists the integrated simulation sources.
+[core.sv](../rtl/core/core.sv) connects the five stages and hazard unit.
+[top.sv](../rtl/soc/top.sv) owns both memories, the decoder, timer and LED
+GPIO. The board wrapper adds clock generation and reset synchronization.
 
 ## Architecture Baseline and Next Step
 
-The documented baseline is an RV32I-oriented five-stage core with internal
-memories, directed verification, and the minimum machine-mode CSR, precise-trap,
-and one-shot timer-interrupt milestone. This is not full ISA or privileged
-compliance. See [phase status](plans/README.md#phase-list) and
-[verification evidence and gaps](verification.md) for maintained details;
-a documented result is not a test run in the current session.
+Phase 5 is in progress. The five-stage core has machine-mode CSRs, precise
+EX traps and a one-shot timer interrupt. The first Nexys A7-100T run at
+50 MHz showed alternating LEDs. The button reset still needs a board check.
+Use the [Phase 5 plan](plans/system/phase-5-soc-fpga.md) for exit criteria
+and [verification](verification.md) for prior runs and coverage gaps.
 
-The next architecture task is the Phase 5 CPU-to-SoC request/response contract,
-including stale fetch-response handling. Preserve existing behavior through a
-compatibility adapter and the existing regression before adding peripherals.
-Use the [Phase 5 plan](plans/system/phase-5-soc-fpga.md) for its deliverables
-and exit criteria. Cache and FPU remain required later milestones, followed by
-lightweight RTOS integration; the target board is NEXYS Artix-7.
+The next task is LED readback at `0x1000_2000`. Trace the synchronous RAM
+response before adding another read source. Keep the current data RAM base
+at zero until the separate address migration. The
+[Phase 5 discussion](phase-5-discussion.md) describes the draft map.
+
+Cache and FPU remain later milestones, followed by lightweight RTOS integration.
 
 ## Repository Map
 
 | Path | Responsibility |
 | --- | --- |
 | `rtl/core/` | Core integration and shared types; `stages/`, `pipeline/`, `datapath/`, `control/`, and `csr/` subdirectories |
-| `rtl/memory/` | Internal instruction and data memories |
-| `rtl/peripherals/` | Machine timer |
+| `rtl/memory/` | Synchronous instruction and data memories |
+| `rtl/peripherals/` | Machine timer and LED GPIO |
+| `fpga/` | Nexys A7 wrapper, XDC and synthesis Tcl |
 | `rtl/soc/` | Top-level wrapper, MMIO decoder, system address map |
 | `rtl/filelist.f` | Integrated RTL compilation list; packages precede their users |
 | `tb/` | Directed module and processor testbenches; the Cocotb and UVM register-file tests in `tb/cocotb/reg_file/` and `tb/uvm/reg_file/` |
@@ -62,6 +56,7 @@ lightweight RTOS integration; the target board is NEXYS Artix-7.
 | --- | --- |
 | Public overview and quick start | [README.md](../README.md) |
 | Pipeline, stage ownership, control and memory behavior | [Datapath diagram](Datapath_v1.5.1.svg); [stage modules](core-architecture.md#stage-modules); inspect `rtl/core/core.sv`, `rtl/core/stages/`, and `rtl/core/core_types_pkg.sv` |
+| Board timing, reset and first LED run | [FPGA bring-up](fpga-bringup.md) |
 | CSR state, precise traps, timer delivery, redirect ownership | [CSR/trap design](csr-trap-design.md) |
 | Test strategy, evidence and gaps | [Verification](verification.md); ISA-lite macros and `x31` codes in [riscv_lite](../software/tests/riscv_lite/README.md) |
 | Running tests and generated-file layout | [Simulation commands](../sim/README.md) |
@@ -71,10 +66,12 @@ lightweight RTOS integration; the target board is NEXYS Artix-7.
 
 ## Important Limits to Check Before Extending the Core
 
-The current design uses internal memories rather than an external memory
-handshake. The timer path is one-shot; periodic scheduling, software/external
-interrupts, nested traps, and a general ABI-safe handler remain outside the
-baseline. ISA-lite has an instruction-memory size limit and does not initialize
-data memory from ELF sections. Consult the linked design and verification
-documents and actual RTL before relying on these assumptions or claiming wider
-exception, instruction, or system coverage.
+Fetch has a fixed one-cycle read. The data port allows one outstanding
+request. The current SoC always accepts it and responds one cycle later.
+Check [wait priority](core-architecture.md#hazards-and-redirects), held
+operands and duplicate side effects when changing that timing. Register
+readback, access faults and UART TX are still open.
+
+ISA-lite loads instructions only. Check the registered runners before
+reporting coverage. Historical results don't establish a fresh pass or
+full ISA or privileged compliance.

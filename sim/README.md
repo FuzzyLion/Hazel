@@ -64,6 +64,34 @@ Integrated processor tests compile the RTL through
 root. Module tests list only the files they need. When I move a source file, I
 update both the filelist and any module test that names it directly.
 
+## LED Smoke Test
+
+I use the same [HEX image](../programs/hex/smoke_led.hex) for the
+[board run](../docs/fpga-bringup.md) and this standalone SoC test.
+From the repository root, run the following with Verilator and a C++ compiler.
+
+```bash
+bash sim/run_smoke_led.sh
+```
+
+The [runner](run_smoke_led.sh) loads the image as-is, including the full
+10,000,000-iteration delay. If the image is missing or you've edited
+[smoke_led.s](../programs/asm/smoke_led.s), rebuild it first with
+`bash sim/build_hex.sh programs/asm/smoke_led.s`.
+
+The [testbench](../tb/core_smoke_led_tb.sv) clocks `top` directly at 100 MHz.
+The board wrapper runs the same SoC at 50 MHz. Look for these lines in
+`sim/build/smoke_led/run.log`.
+
+```text
+led = 0x5555  0101010101010101
+led = 0xaaaa  1010101010101010
+led = 0x5555  0101010101010101
+SMOKE PASS: LED patterns alternated and repeated
+```
+
+This runner is separate from `run_regression.sh` and doesn't use `TRACE`.
+
 ## Cocotb Regfile
 
 Besides Verilator and a C++ compiler, the test needs GNU Make and Cocotb 2.x.
@@ -150,7 +178,8 @@ before comparing reports.
 
 ## Waveforms
 
-Tracing is off by default. `TRACE=1` turns on Verilator tracing and the
+For runners that source `trace.sh`, tracing is off by default.
+`TRACE=1` turns on Verilator tracing and the
 testbench's `$dumpfile`/`$dumpvars` block, `TRACE=0` turns it off, and any
 other value is rejected.
 
@@ -189,13 +218,17 @@ bash sim/build_hex.sh programs/asm/smoke_basic.s programs/hex/smoke_basic.hex
 bash sim/build_hex.sh <main.s> <output.hex> <extra.s> ...   # several sources, one image
 ```
 
+`build_hex.sh` looks for GCC, objdump and objcopy under one prefix. It tries
+`riscv64-elf-` first, then `riscv64-unknown-elf-`. The ISA-lite builder
+still requires `riscv64-elf-`.
+
 Without an output argument, `build_hex.sh` writes
 `programs/hex/<source-name>.hex`. My assembly sources live in `programs/asm/`,
 and the shared trap handler stays in `software/runtime/`.
 
 ```text
 assembly sources
-  -> riscv64-elf-gcc (rv32i_zicsr, my linker script)
+  -> RISC-V GCC (rv32i_zicsr, my linker script)
   -> ELF, plus dump and map files
   -> objcopy writes Verilog hex for .text and .trap
   -> $readmemh loads instr_mem

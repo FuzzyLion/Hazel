@@ -12,10 +12,9 @@ can explain the design, show how I verified it and defend my tradeoffs. Before
 I use Hazel as my main internship project, I want to be able to do all of
 these:
 
-1. Explain the whole architecture in 3 to 5 minutes: `RV32I`, the five-stage
-   pipeline, branches resolved in `EX`, the current internal-memory timing and
-   the hazard unit. The planned Phase 5 request/response interface gets
-   explained separately from what is implemented.
+1. Explain the five-stage RV32I pipeline in 3 to 5 minutes, including how
+   EX resolves branches and how the hazard unit handles a data request
+   that hasn't completed yet.
 2. Walk one instruction from `IF` to `WB` through my own RTL.
 3. Explain what forwarding, stalls and flushes each solve.
 4. Show a structured verification flow, not just waveforms that look about
@@ -24,12 +23,12 @@ these:
 6. Explain why the first version is a solid in-order pipeline without
    out-of-order execution, register renaming or a branch predictor.
 
-These would make it stronger:
+I also track these milestones across phases.
 
 1. Passing a meaningful set of basic `riscv-tests`
 2. A minimal CSR, exception and interrupt loop
 3. A minimal SoC
-4. Running on a NEXYS Artix-7 board
+4. Running a program on the Nexys A7-100T
 5. A cache, added later
 6. An FPU, added later
 
@@ -61,18 +60,23 @@ minimum milestone is done can still have follow-up work in its own file.
 | 2 | [Hazard unit and control closure](core/phase-2-hazard-control.md) | Baseline done |
 | 3 | [Structured verification environment](core/phase-3-verification.md) | Baseline done |
 | 4 | [CSRs, exceptions and interrupts](system/phase-4-csr-exception-interrupt.md) | Minimum milestone done |
-| 5 | [SoC integration and FPGA bring-up](system/phase-5-soc-fpga.md) | Next |
+| 5 | [SoC integration and FPGA bring-up](system/phase-5-soc-fpga.md) | In progress |
 | 6 | [System-level validation and software baseline](system/phase-6-system-validation.md) | Planned |
 | 7 | [Cache design and integration](extensions/phase-7-cache.md) | Planned |
 | 8 | [FPU design and integration](extensions/phase-8-fpu.md) | Planned |
 | 9 | [RTOS and final system integration](extensions/phase-9-rtos-final-integration.md) | Planned |
 
+In Phase 5 I moved both memories and the timer out of the core. The
+[first board program](../fpga-bringup.md) exercised LED writes at 50 MHz.
+The [Phase 5 plan](system/phase-5-soc-fpga.md) also calls for UART TX and
+a check that a slow peripheral can hold off the CPU safely.
+
 ## Project-Wide Principles
 
 1. The first version stays at `RV32I`.
 2. Branches resolve in `EX` in the first version.
-3. Phase 5 replaces the fixed-latency internal memory with a minimal
-   request/response interface, before the SoC and the cache build on it.
+3. Keep the fixed-latency fetch port separate from the data request/response
+   interface while bringing up SoC peripherals.
 4. `riscv-tests` come in early, during Phases 2 and 3.
 5. The cache and the FPU are required milestones, but they only come after the
    main pipeline is stable.

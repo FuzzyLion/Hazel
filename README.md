@@ -1,39 +1,34 @@
 # Hazel
 
-Hazel is a 32-bit RISC-V processor that I'm building in SystemVerilog to teach
-myself CPU design. I learned the theory from *Digital Design and Computer
-Architecture: RISC-V Edition* by Harris and Harris, and this is where I build a
-core on my own. I want to be able to explain every module and every control
-decision in it, so I keep the design plain.
+Hazel is a five-stage, in-order RV32I processor I'm building in SystemVerilog
+to teach myself CPU design. On December 21, 2026, I ran my first bare-metal
+program on a Nexys A7-100T at 50 MHz. The CPU wrote alternating patterns to
+the board's 16 LEDs through a [memory-mapped register](docs/fpga-bringup.md).
 
-So far it is a five-stage, in-order RV32I pipeline with a small machine-mode
-trap path and a one-shot timer interrupt. I run it in Verilator against my own
-directed tests and 19 upstream `rv32ui` tests. Next I'm putting it into a small
-SoC and onto a NEXYS Artix-7 board. I named it after the hazel tree, which
-starts as a tiny seed and gradually becomes a full-grown tree. I'm growing the
-core the same way, one phase at a time.
+I started with *Digital Design and Computer Architecture: RISC-V Edition* by
+Harris and Harris. I wanted to be able to explain every control decision in
+my own pipeline. I named it Hazel after the tree. I'm growing the core one
+phase at a time.
 
 ## Architecture
 
 [![Simplified five-stage datapath of Hazel with forwarding, the hazard unit, the redirect and CSR block, and memory access with MMIO and the timer](docs/Datapath_Simplified_v1.0.1.svg)](docs/Datapath_Simplified_v1.0.1.svg)
 
-I keep two versions of the datapath diagram. This simplified one shows the main
-blocks of each stage and groups related signals into bundles. Black lines carry
-data and blue lines carry control. The [complete version](docs/Datapath_v1.5.1.svg)
-has every signal, and the
-[architecture notes](docs/core-architecture.md#datapath-overview) walk through
-it stage by stage.
+The simplified diagram groups related signals into bundles. Black lines carry
+data and blue lines carry control. Both this drawing and the
+[detailed datapath](docs/Datapath_v1.5.1.svg) predate the SoC split.
+The [architecture notes](docs/core-architecture.md#memory-and-mmio) show
+where the memories and peripherals connect now.
 
 The core runs every RV32I instruction except `fence`, plus Zicsr and `mret`,
 with eight machine-mode CSRs. Illegal instructions and misaligned branch or
 jump targets, loads and stores raise precise exceptions, and the timer
 interrupt is set through memory-mapped `mtimecmp`.
 
-MEM and WB forward into EX, and the register file passes a value that is being
-written straight to its read port. The only stall left is one cycle, when an
-instruction needs the result of the load right before it. I resolve branches,
-jumps and traps in EX. A taken branch or jump costs two cycles, and a trap lets
-the older instructions in MEM and WB finish and flushes the rest.
+MEM and WB forward operands to EX. A load followed by an instruction that
+uses its result needs a bubble. A separate wait holds the pipeline until
+the SoC responds to a load or store. I resolve branches, jumps and traps
+in EX. A taken branch or jump costs two cycles once EX can advance.
 
 ## Running the Tests
 
@@ -51,7 +46,9 @@ functional and code coverage.
 environment needs more privileged support than my core has, so I replaced it
 with a small one that reports pass or fail in `x31`.
 
-You need Verilator, a C++ compiler and a RISC-V GNU toolchain with
+I use Verilator and a C++ compiler. The
+[LED smoke test](sim/README.md#led-smoke-test) runs from the checked-in HEX
+image. Rebuilding programs takes a RISC-V GNU toolchain. ISA-lite expects
 `riscv64-elf-*` commands. The Cocotb test also needs
 [Cocotb 2.x in an active Python environment](sim/README.md#cocotb-regfile), the
 UVM test needs the [Accellera UVM sources](tools/README.md#uvm) and
@@ -60,6 +57,7 @@ UVM test needs the [Accellera UVM sources](tools/README.md#uvm) and
 
 ```bash
 bash sim/run_regression.sh          # module, smoke, Cocotb and UVM tests
+bash sim/run_smoke_led.sh           # standalone SoC test with the FPGA image
 bash sim/run_reg_file_uvm.sh        # only the UVM register-file test
 bash sim/run_isa_lite.sh            # the selected rv32ui tests
 bash sim/run_isa_lite.sh ori        # one rv32ui test
@@ -72,9 +70,21 @@ doesn't.
 
 ## FPGA Results So Far
 
-I've only taken the core through Vivado 2026.1 synthesis and implementation,
-for an Artix-7 `xc7a100tcsg324-1` at 50 MHz. It hasn't run on the board yet.
-Two runs with different programs in the instruction ROM both meet timing:
+My first 100 MHz run missed setup by 3.975 ns after routing. I kept the
+board's 100 MHz input and used an MMCM to clock the SoC at 50 MHz. With
+`smoke_led.hex`, Vivado 2026.1 reported +2.688 ns worst setup slack and
++0.106 ns worst hold slack after routing. The data RAM used one `RAMB18E1`.
+
+I expected the even-numbered LEDs to light first and the pattern to change
+about every 0.8 seconds. That's what I saw after programming the FPGA over
+JTAG. The [bring-up notes](docs/fpga-bringup.md) explain the estimate and
+how I tracked down 17 block RAM warnings.
+
+### Earlier implementation runs
+
+In November I ran the same RTL with two different programs at 50 MHz.
+These results come from before the SoC split, when data RAM still had a
+combinational read port.
 
 | | `smoke_alu` (2026-11-01) | `smoke_csr_trap` (2026-11-02) |
 | --- | ---: | ---: |
@@ -85,23 +95,17 @@ Two runs with different programs in the instruction ROM both meet timing:
 | Worst setup slack after routing | +2.357 ns | +1.406 ns |
 | Worst hold slack after routing | +0.130 ns | +0.114 ns |
 
-The numbers differ because of the program, not the RTL. `smoke_alu` never
-touches the data RAM, CSRs or timer, so Vivado removed them. `smoke_csr_trap`
-keeps them and is closer to the full core. Its data RAM went into LUTRAM
-instead of block RAM, because my data memory reads combinationally and block
-RAM needs a registered read.
-
-In that run the worst setup path ends at the synchronous clear of the ID/EX
-register, with 17.8 ns of delay, about three quarters of it routing. I think it
-goes through forwarding, the branch compare and the flush, but I haven't
-confirmed that in the timing report yet.
+The choice of program mattered. `smoke_alu` never used data RAM, the CSRs
+or the timer, so Vivado removed them. `smoke_csr_trap` kept them, and its
+data RAM used LUTRAM.
 
 ## Limitations
 
 - Not all of RV32I (no `fence` yet) and not the privileged spec. My tests don't
   prove compliance.
-- Instruction and data memory are arrays inside the core, with no memory
-  interface yet.
+- The SoC accepts every data request immediately and responds one cycle
+  later. LED and timer registers are write-only. Access faults and UART TX
+  are still open.
 - Instruction memory holds 256 words, and ISA-lite only loads instructions, so
   the upstream load/store tests don't run yet.
 - The timer interrupt is one-shot. There are no software or external
@@ -115,8 +119,9 @@ ideas I'm not working on yet are in the [backlog](docs/backlog.md).
 | Path | What's there |
 | --- | --- |
 | `rtl/core/` | Stages, pipeline registers, datapath, control, CSRs and traps |
-| `rtl/memory/`, `rtl/peripherals/`, `rtl/soc/` | Memories, machine timer, top-level wrapper and MMIO decoder |
-| `tb/` | SystemVerilog testbenches and the Cocotb test in `tb/cocotb/reg_file/` |
+| `rtl/memory/`, `rtl/peripherals/`, `rtl/soc/` | Memories, timer, LED GPIO, SoC top and MMIO decoder |
+| `fpga/` | Nexys A7 wrapper, constraints and Vivado synthesis script |
+| `tb/` | SystemVerilog testbenches and the Cocotb and UVM register-file tests |
 | `programs/` | My assembly test programs (`asm/`) and their images (`hex/`) |
 | `sim/` | Build and test scripts |
 | `software/` | Linker script, a minimal trap runtime, the ISA-lite environment and build scripts |

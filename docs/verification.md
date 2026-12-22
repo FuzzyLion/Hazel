@@ -336,6 +336,7 @@ The last runs I recorded:
 | 2026-11-30 | The UVM regfile test with the eight-item sequence, on Verilator 5.054 | Passed, with 8 observations, 16 port checks, 0 UVM errors and 0 fatals |
 | 2026-12-09 | The UVM regfile test with seeds 1, 42 and 2026 on Verilator 5.054, then the coverage report script, first on my Linux laptop with z3 4.13.3 and again on my Mac after installing z3 5.5.0 | Passed on both. Each seed had 748 observations, 1496 port checks, 0 UVM errors and fatals and 100% bypass coverage, and `reg_file.sv` reached line 2/2, branch 12/12, expression 7/7 and toggle 228/228 |
 | 2026-12-09 | The full regression on my Mac with Verilator 5.054 and the UVM regfile test added to it: seven module tests, the Cocotb and UVM regfile tests and twelve smoke programs | All 21 runners passed. Cocotb passed for seeds 1, 42 and 2026, and each UVM seed had 748 observations, 1496 port checks and 0 UVM errors and fatals |
+| 2026-12-21 | Full regression on Linux before the final clock and reset changes | All 21 runners passed. I ran the [LED smoke test](fpga-bringup.md) on the board afterward. I didn't repeat the full regression after the wrapper changes. |
 
 ## Known Gaps
 
@@ -351,7 +352,9 @@ The last runs I recorded:
 - Trap coverage is directed. Unsupported CSR access is only tested through
   `csrrw`, there is one exception and timer collision, and older instructions
   with side effects in flight are only covered by the cases above.
-- There is no memory wait yet, and no test covers stalls from slow memory.
+- The core handles `mem_wait`, but [top.sv](../rtl/soc/top.sv) keeps
+  `dmem_req_ready` high. The regression doesn't exercise a slow peripheral
+  holding a request off for several cycles.
 - There is no periodic timer test, since software can't read `mtime` yet.
 - The Cocotb test only covers the register file through its ports. Its three
   seeds with 200 random cycles each are only a sample of the input space.

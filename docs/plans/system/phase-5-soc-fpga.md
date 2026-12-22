@@ -21,6 +21,11 @@ I want to go from a core that works in simulation to a minimal system that runs 
 1. Integrate ROM, RAM, UART, and Timer.
 2. Connect the CPU's handshake interfaces to SoC memory and peripherals.
 
+For the [first board run](../../fpga-bringup.md), I kept data RAM at
+`0x0000_0000`. I want to add LED and timer register readback, handle instruction
+and data access faults, and test UART TX with back-to-back stores. I'll move
+the data RAM base separately so I can check the address change on its own.
+
 ### Task 3: Prepare the Board-Level Project
 
 1. Prepare the Vivado project, constraints, and board-level clock and reset handling.
