@@ -9,13 +9,6 @@ module top
     input logic reset,
 
     output logic [15:0] led
-    //  logic [WORD_WIDTH - 1:0] observation_wb_data,
-    //  logic observation_wb_rf_write,
-    //  logic [ADDR_WIDTH - 1:0] observation_wb_rd_idx,
-    //  logic [WORD_WIDTH - 1:0] observation_store_data,
-    //  logic observation_data_mem,
-    //  logic [MEM_ADDR_WIDTH - 1:0] observation_idx_mem,
-    //  logic [3:0] observation_store_wstrb
 );
 
     // Strike a label!
@@ -26,6 +19,13 @@ module top
 
     logic [WORD_WIDTH - 1:0] led_wdata;
     logic led_we;
+
+    logic [63:0] mtime;
+
+    logic [WORD_WIDTH - 1:0] mmio_rdata_ff;
+    logic mmio_read_hit_ff;
+
+    logic [WORD_WIDTH - 1:0] ram_rdata;
 
     logic [WORD_WIDTH - 1:0] mtimecmp_wdata_M;
     logic mtimecmp_high_we;
@@ -93,9 +93,14 @@ module top
         .imem_error(imem_error)
     );
 
-    // Machine Timer MMIO Decode
+    // RAM write enable and MMIO read/write decode
     mmio_decoder mmio_decoder1 (
+        .clk(clk),
+        .reset(reset),
         .mem_write_M(dmem_req_valid && dmem_req_ready && dmem_req_write),
+        .mem_read_M(dmem_req_valid && dmem_req_ready && !dmem_req_write),
+        .led(led),
+        .mtime(mtime),
         .dmem_req_addr(dmem_req_addr),
         .store_wdata_M(dmem_req_wdata),
         .store_wstrb_M(dmem_req_wstrb),
@@ -104,6 +109,8 @@ module top
         .mtimecmp_high_we(mtimecmp_high_we),
         .mtimecmp_low_we(mtimecmp_low_we),
         .led_we(led_we),
+        .mmio_rdata_ff(mmio_rdata_ff),
+        .mmio_read_hit_ff(mmio_read_hit_ff),
         .data_mem_write(data_mem_write)
     );
 
@@ -114,6 +121,7 @@ module top
         .mtimecmp_low_we(mtimecmp_low_we),
         .mtimecmp_high_we(mtimecmp_high_we),
         .mtimecmp_wdata(mtimecmp_wdata_M),
+        .mtime(mtime),
         .timer_irq(timer_irq)
     );
 
@@ -133,6 +141,14 @@ module top
         .dmem_req_addr(dmem_req_addr),
         .dmem_req_wdata(dmem_req_wdata),
         .dmem_req_wstrb(dmem_req_wstrb),
+        .dmem_rsp_rdata(ram_rdata)
+    );
+
+    // Read Data Mux
+    rdata_mux rdata_mux1 (
+        .mmio_rdata_ff(mmio_rdata_ff),
+        .mmio_read_hit_ff(mmio_read_hit_ff),
+        .ram_rdata(ram_rdata),
         .dmem_rsp_rdata(dmem_rsp_rdata)
     );
     

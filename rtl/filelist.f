@@ -2,6 +2,7 @@ rtl/core/core_types_pkg.sv
 rtl/soc/soc_addr_map_pkg.sv
 rtl/soc/mmio_decoder.sv
 rtl/peripherals/machine_timer.sv
+rtl/soc/rdata_mux.sv
 rtl/peripherals/gpio_led.sv
 rtl/core/stages/if_stage.sv
 rtl/core/stages/id_stage.sv

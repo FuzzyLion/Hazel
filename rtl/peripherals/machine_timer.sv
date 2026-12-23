@@ -8,10 +8,12 @@ module machine_timer
 
     input logic [31:0] mtimecmp_wdata,
 
+    output logic [63:0] mtime,
+
     output logic timer_irq // Timer interrupt request
 );
 
-    logic [63:0] mtime;
+    // logic [63:0] mtime;
     logic [63:0] mtimecmp;
 
     always_ff @(posedge clk) begin
