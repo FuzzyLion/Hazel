@@ -2,8 +2,11 @@
 
 ## Traps and the Timer
 
-- Make `mtime` readable through MMIO, with a safe way to read the 64-bit value
-  on RV32, then add a test for repeated ticks. For a slower tick I'd use a
+- Expose both halves of `mtime` through MMIO. Write a bare-metal RV32
+  `read_mtime()` that reads high, low, then high again and retries if the
+  high words differ. Force a low-word rollover between reads in simulation
+  and check that the routine retries and returns a consistent value.
+- Test repeated timer ticks. For a slower tick I'd use a
   clock enable or a prescaler instead of a second clock.
 - Add software and external interrupts to `mip` and `mie`, with a clear
   priority between sources. Exceptions still go ahead of every interrupt.
@@ -14,6 +17,25 @@
   handler.
 - Define a real trap frame (stack, saved registers, nested traps, recovery
   rules) before the trap handler turns into a general runtime.
+
+## SoC bus naming
+
+- Keep `imem_*` and `dmem_*` for now. When I introduce a bus interconnect,
+  consider renaming both Core interfaces together to `ibus_*` and `dbus_*`.
+  The data port already carries both RAM and MMIO traffic. Keep `ram_rdata`
+  for the RAM output before the response mux.
+
+## RTOS bring-up
+
+- Size IMEM and DMEM for the firmware and task stacks. Extend
+  [core.ld](../software/linker/core.ld) to keep code and trap handlers in
+  IMEM, put constants where loads can reach them and reserve DMEM for
+  `.data`, `.bss`, stacks and any heap the kernel needs.
+- Decide how the FPGA loads the initial data image. Set up the stack in
+  startup code, copy `.data` if needed and clear `.bss` before entering C.
+- Put `read_mtime()` in the board support package and link it with the
+  kernel and application. Check the linker map and run a task that calls
+  it as an ordinary function with timer interrupts disabled.
 
 ## Compare trap and CSR placement on FPGA
 
