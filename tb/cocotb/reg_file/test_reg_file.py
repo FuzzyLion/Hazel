@@ -28,7 +28,7 @@ async def test_reg_file(dut):
     dut.clk.value = 0
     assign_inputs(dut, reset=1, we=0, rd=0, wdata=0, rs1=0, rs2=0)
 
-    clock = Clock(dut.clk, 1, unit="ns")
+    clock = Clock(dut.clk, 10, unit="ns")
     clock.start(start_high=False)
 
     await RisingEdge(dut.clk)

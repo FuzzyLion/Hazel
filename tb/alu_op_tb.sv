@@ -1,4 +1,4 @@
-`timescale 1ps/1ps
+`timescale 1ns/1ps
 
 module alu_op_tb
     import core_types_pkg::*;

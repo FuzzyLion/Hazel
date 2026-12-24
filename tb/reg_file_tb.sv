@@ -1,4 +1,4 @@
-`timescale 1ns/10ps
+`timescale 1ns/1ps
 
 module reg_file_tb
     import core_types_pkg::*;
