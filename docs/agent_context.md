@@ -25,8 +25,8 @@ EX traps and a one-shot timer interrupt. The first Nexys A7-100T run at
 Use the [Phase 5 plan](plans/system/phase-5-soc-fpga.md) for exit criteria
 and [verification](verification.md) for prior runs and coverage gaps.
 
-The next task is LED readback at `0x1000_2000`. Trace the synchronous RAM
-response before adding another read source. Keep the current data RAM base
+For LED and timer reads, see the [smoke tests](verification.md) and
+[MMIO decoder](../rtl/soc/mmio_decoder.sv). Keep the current data RAM base
 at zero until the separate address migration. The
 [Phase 5 discussion](phase-5-discussion.md) describes the draft map.
 
@@ -69,7 +69,7 @@ Cache and FPU remain later milestones, followed by lightweight RTOS integration.
 Fetch has a fixed one-cycle read. The data port allows one outstanding
 request. The current SoC always accepts it and responds one cycle later.
 Check [wait priority](core-architecture.md#hazards-and-redirects), held
-operands and duplicate side effects when changing that timing. Register
+operands and duplicate side effects when changing that timing. `mtimecmp`
 readback, access faults and UART TX are still open.
 
 ISA-lite loads instructions only. Check the registered runners before

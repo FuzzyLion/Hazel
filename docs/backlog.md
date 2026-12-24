@@ -2,10 +2,6 @@
 
 ## Traps and the Timer
 
-- Expose both halves of `mtime` through MMIO. Write a bare-metal RV32
-  `read_mtime()` that reads high, low, then high again and retries if the
-  high words differ. Force a low-word rollover between reads in simulation
-  and check that the routine retries and returns a consistent value.
 - Test repeated timer ticks. For a slower tick I'd use a
   clock enable or a prescaler instead of a second clock.
 - Add software and external interrupts to `mip` and `mie`, with a clear

@@ -30,6 +30,8 @@ tests=(
   "run_smoke_load_misaligned_trap.sh"
   "run_smoke_store_misaligned_trap.sh"
   "run_smoke_timer_interrupt.sh"
+  "run_smoke_mmio_readback.sh"
+  "run_smoke_mtime_read.sh"
 )
 
 echo "Running regression tests..."

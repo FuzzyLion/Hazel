@@ -34,7 +34,7 @@ I added a read-side bypass, described under
 
 ## What the Regression Runs
 
-`sim/run_regression.sh` runs 21 entries: seven module tests, twelve smoke
+`sim/run_regression.sh` runs 23 entries: seven module tests, fourteen smoke
 programs, one Cocotb runner and one UVM runner. The
 [simulation guide](../sim/README.md) has the commands and output paths.
 
@@ -63,6 +63,8 @@ programs, one Cocotb runner and one UVM runner. The
 | `smoke_unsupported_csr_trap` | `csrrw` to the unsupported CSR `0x7c0`, with interrupts on and no timer request |
 | `smoke_sync_exception_timer_priority` | The same fault while the timer is pending and enabled |
 | `smoke_timer_interrupt` | Timer programming through MMIO, enable gating, delivery, one-shot acknowledgement and `mret` re-execution |
+| [smoke_mmio_readback](../programs/asm/smoke_mmio_readback.s) | RAM survives an LED store. Consecutive loads select LED, RAM and LED again. Each half of `mtime` matches its value when the request was accepted. |
+| [smoke_mtime_read](../programs/asm/smoke_mtime_read.s) | RV32 reads high, low and high again. The first call succeeds in one attempt. The second crosses a low-word rollover and retries once. |
 
 The `lw` into `jalr` case in `smoke_hazard` loads a code address from data RAM
 and jumps to it right away. Its testbench requires exactly one load-use stall
@@ -337,6 +339,12 @@ The last runs I recorded:
 | 2026-12-09 | The UVM regfile test with seeds 1, 42 and 2026 on Verilator 5.054, then the coverage report script, first on my Linux laptop with z3 4.13.3 and again on my Mac after installing z3 5.5.0 | Passed on both. Each seed had 748 observations, 1496 port checks, 0 UVM errors and fatals and 100% bypass coverage, and `reg_file.sv` reached line 2/2, branch 12/12, expression 7/7 and toggle 228/228 |
 | 2026-12-09 | The full regression on my Mac with Verilator 5.054 and the UVM regfile test added to it: seven module tests, the Cocotb and UVM regfile tests and twelve smoke programs | All 21 runners passed. Cocotb passed for seeds 1, 42 and 2026, and each UVM seed had 748 observations, 1496 port checks and 0 UVM errors and fatals |
 | 2026-12-21 | Full regression on Linux before the final clock and reset changes | All 21 runners passed. I ran the [LED smoke test](fpga-bringup.md) on the board afterward. I didn't repeat the full regression after the wrapper changes. |
+| 2026-12-24 | Full Linux regression with both readback tests on Verilator 5.054 | All 23 runners passed. Each new testbench triggered one `MULTIDRIVEN` warning when it used `force` and `release` to seed `mtime` between clock edges. |
+
+Two temporary HEX changes checked the failure paths. Reading the LED in
+place of RAM returned `0x0000abcd` instead of `0x76543210`. Skipping the
+retry branch reduced the accepted timer reads from nine to six. Both
+testbenches stopped with `$fatal`.
 
 ## Known Gaps
 
@@ -355,7 +363,7 @@ The last runs I recorded:
 - The core handles `mem_wait`, but [top.sv](../rtl/soc/top.sv) keeps
   `dmem_req_ready` high. The regression doesn't exercise a slow peripheral
   holding a request off for several cycles.
-- There is no periodic timer test, since software can't read `mtime` yet.
+- The timer tests cover one-shot interrupts and reads. Periodic ticks remain untested.
 - The Cocotb test only covers the register file through its ports. Its three
   seeds with 200 random cycles each are only a sample of the input space.
 - The UVM test only covers the register file. Its four coverage bins are all
